@@ -1,5 +1,4 @@
-import {Container, Sprite, AnimatedSprite} from "pixi.js";
-import {blockSizeFactor} from "./Constants";
+import {Container, Sprite} from "pixi.js";
 
 export default class DaveSprite extends Container {
     constructor(resources) {
@@ -12,14 +11,7 @@ export default class DaveSprite extends Container {
     }
 
     createDaveSprite() {
-        const dave = new Sprite(this.resources.images["dave"].textures[0]);
-
-        // let sheet = PIXI.Loader.shared.resources["images/spritesheet.json"].spritesheet
-        // const dave = new AnimatedSprite(this.resources.animations["daveWalk"]);
-
-        dave.width *= blockSizeFactor;
-        dave.height *= blockSizeFactor;
-        return dave;
+        return new Sprite(this.resources.images["daveStand"].texture);
     }
 
     moveLeft(speed) {
@@ -37,5 +29,4 @@ export default class DaveSprite extends Container {
     moveDown(speed) {
         this.y += speed;
     }
-
 }

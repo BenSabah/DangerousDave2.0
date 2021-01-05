@@ -14,7 +14,6 @@ export default class Initializer {
             app.stage.addChild(appContainer);
             const firstScreen = new Level1(Resources, model);
             appContainer.addChild(firstScreen);
-            window.onresize();
         });
     }
 }
