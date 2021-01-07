@@ -1,6 +1,5 @@
 import {Container, Sprite} from 'pixi.js';
 import Utils from "../../Utils";
-import {blockSize} from "../Constants";
 
 export default class Block extends Container {
     constructor(resources, blockId, x, y) {
@@ -20,7 +19,9 @@ export default class Block extends Container {
 
         this.blockSprite = new Sprite(resources.images[blockData.blockName].texture);
         if (blockData.rotation > 0) {
-            this.blockSprite.position.set(blockSize * 0.5);
+            let textureWidth = this.blockSprite.texture.width;
+            let textureHeight = this.blockSprite.texture.height;
+            this.blockSprite.position.set(textureWidth * 0.5, textureHeight * 0.5);
             this.blockSprite.anchor.set(0.5);
             this.blockSprite.angle = blockData.rotation * 90;
         }
