@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
     <title>Level1</title>
+
+    <script type="application/javascript">
+        window.debug = true;
+    </script>
+
+
     <style type="text/css">
         * {
             padding: 0;
@@ -27,8 +33,28 @@
             -webkit-transform: translate(-50%, -50%);
             transform: translate(-50%, -50%);
         }
-
     </style>
+
+    <script type='application/javascript'>
+        function graphFunction() {
+            const script = document.createElement("script");
+            script.onload = function () {
+                const stats = new Stats();
+                document.body.appendChild(stats.dom);
+                requestAnimationFrame(function loop() {
+                    stats.update();
+                    requestAnimationFrame(loop);
+                });
+            };
+            script.src = "//mrdoob.github.io/stats.js/build/stats.min.js";
+            document.head.appendChild(script);
+        }
+
+        if (debug) {
+            graphFunction();
+        }
+    </script>
+
 </head>
 <body style="margin: 0">
 <div id="app"></div>

@@ -1,5 +1,5 @@
-export const debugMode = false;
-export const blockSize = 16;
+export const debugMode = window.debug;
+export const blockSize = 8;
 
 export const tilesProperties = {
     0: {
@@ -40,8 +40,28 @@ export const tilesProperties = {
     },
     8: {
         "blockName": "trophy",
+        "animated": true,
         "collectable": true,
         "points": 1000,
+        "interactive": true
+    },
+    9: {
+        "blockName": "fire",
+        "animated": true,
+        "interactive": true
+    },
+    10: {
+        "blockName": "grabbers",
+        "animated": true,
+        "interactive": true
+    },
+    11: {
+        "blockName": "prompt",
+        "animated": true,
+    },
+    12: {
+        "blockName": "water",
+        "animated": true,
         "interactive": true
     }
 }

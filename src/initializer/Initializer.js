@@ -4,7 +4,7 @@ import {Resources} from "../config/resources";
 import Level1 from "../game/levels/Level1";
 
 export default class Initializer {
-    constructor({appContainer, app, model}) {
+    constructor(appContainer, app, model) {
         const fontLoader = new FontLoader().load();
         const assetsLoader = new AssetsLoader().load();
 

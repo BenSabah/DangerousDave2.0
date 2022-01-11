@@ -3,24 +3,26 @@ import appConfig from "./config/app.config";
 import Initializer from './initializer/Initializer';
 import MyModel from "./game/myModel.js";
 
-const Keyboard = require('pixi.js-keyboard');
+// window.PIXI = PIXI;
+// PIXI.settings.TARGET_FPMS = 0.06;
+
+const appContainer = new PIXI.Container();
+PIXI.settings.SCALE_MODE = PIXI.SCALE_MODES.NEAREST;
+appContainer.scale.set(appConfig.SIZE_FACTOR);
 
 const app = new PIXI.Application({
     width: appConfig.APP_WIDTH * appConfig.SIZE_FACTOR,
     height: appConfig.APP_HEIGHT * appConfig.SIZE_FACTOR,
-    backgroundColor: appConfig.backgroundColor
+    backgroundColor: appConfig.BACKGROUND_COLOR,
 });
-
-PIXI.settings.SCALE_MODE = PIXI.SCALE_MODES.NEAREST
-const appContainer = new PIXI.Container();
-appContainer.scale.set(appConfig.SIZE_FACTOR);
-
-
-let model = new MyModel();
-new Initializer({appContainer, app, model});
+app.ticker.add(delta => gameLoop(delta));
 document.getElementById('app').appendChild(app.view);
 
-app.ticker.add(delta => gameLoop(delta));
+let model = new MyModel();
+new Initializer(appContainer, app, model);
+
+const Keyboard = require('pixi.js-keyboard');
+
 function gameLoop(delta) {
     //Update the current game state:
     play(delta);
