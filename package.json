@@ -17,9 +17,8 @@
     "copy-webpack-plugin": "^5.0.0",
     "html-loader": "^0.5.5",
     "html-webpack-plugin": "^3.2.0",
-    "javascript-state-machine": "^3.1.0",
-    "PubSub": "3.6.0",
-    "terser": "^3.14.1",
+    "prettier": "1.19.1",
+    "prettier-loader": "2.1.1",
     "webpack": "^4.29.0",
     "webpack-cli": "^3.2.1",
     "webpack-dev-server": "^3.1.14"
