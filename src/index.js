@@ -1,7 +1,7 @@
 import * as PIXI from 'pixi.js';
-import appConfig from "./config/app.config";
+import appConfig from './config/app.config';
 import Initializer from './initializer/Initializer';
-import MyModel from "./game/myModel.js";
+import MyModel from './game/myModel.js';
 
 // window.PIXI = PIXI;
 // PIXI.settings.TARGET_FPMS = 0.06;

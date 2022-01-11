@@ -1,7 +1,7 @@
-import FontLoader from "../loaders/FontLoader";
-import AssetsLoader from "../loaders/AssetsLoader";
-import {Resources} from "../config/resources";
-import Level1 from "../game/levels/Level1";
+import FontLoader from '../loaders/FontLoader';
+import AssetsLoader from '../loaders/AssetsLoader';
+import { Resources } from '../config/resources';
+import Level1 from '../game/levels/Level1';
 
 export default class Initializer {
     constructor(appContainer, app, model) {

@@ -1,5 +1,5 @@
-import {FONTS} from "../config/resources";
-import FontFaceObserver from "fontfaceobserver";
+import { FONTS } from '../config/resources';
+import FontFaceObserver from 'fontfaceobserver';
 
 export default class FontLoader {
     load() {
@@ -10,7 +10,7 @@ export default class FontLoader {
                 fonts.push(FONTS[key]);
             }
 
-            this.loadCss('./resources/fonts/font.css').then(loadedFont => {
+            this.loadCss('./resources/fonts/font.css').then(() => {
                 const fontLoadPromises = fonts.map(font => {
                     const fontObserver = new FontFaceObserver(font);
                     return fontObserver.load();
@@ -18,7 +18,6 @@ export default class FontLoader {
                 Promise.all(fontLoadPromises).then(resolve);
             });
         });
-
     }
 
     loadCss(url) {

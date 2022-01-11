@@ -1,6 +1,6 @@
-import * as PIXI from 'pixi.js'
-import Utils from "../../Utils";
-import {blockSize, debugMode} from "../Constants";
+import * as PIXI from 'pixi.js';
+import Utils from '../../Utils';
+import { blockSize, debugMode } from '../Constants';
 
 export default class Block extends PIXI.Container {
     constructor(resources, blockId, xLocOnMap, yLocOnMap) {
@@ -9,24 +9,25 @@ export default class Block extends PIXI.Container {
         this.blockId = blockId;
         this.x = blockSize * xLocOnMap;
         this.y = blockSize * yLocOnMap;
-        this.mapLocation = {x: xLocOnMap, y: yLocOnMap};
+        this.mapLocation = { x: xLocOnMap, y: yLocOnMap };
 
         const blockData = Utils.getBlockData(this.blockId);
 
         this.blockName = blockData.blockName;
         this.name = `${this.blockId} - ${this.blockName} - (${this.mapLocation.x}, ${this.mapLocation.y})`;
 
-        this.animated = blockData.hasOwnProperty("animated") ? blockData.animated : false;
-        this.collidable = blockData.hasOwnProperty("collidable") ? blockData.collidable : false;
-        this.collectable = blockData.hasOwnProperty("collectable") ? blockData.collectable : false;
-        this.points = blockData.hasOwnProperty("points") ? blockData.points : 0;
-        this.interactive = blockData.hasOwnProperty("interactive") ? blockData.interactive : false;
+        this.animated = blockData.hasOwnProperty('animated') ? blockData.animated : false;
+        this.collidable = blockData.hasOwnProperty('collidable') ? blockData.collidable : false;
+        this.collectable = blockData.hasOwnProperty('collectable') ? blockData.collectable : false;
+        this.points = blockData.hasOwnProperty('points') ? blockData.points : 0;
+        this.interactive = blockData.hasOwnProperty('interactive') ? blockData.interactive : false;
 
         if (this.animated) {
-            this.blockSprite = new PIXI.AnimatedSprite(this.resources.images[blockData.blockName].spritesheet.animations[blockData.blockName]);
+            this.blockSprite = new PIXI.AnimatedSprite(
+                this.resources.images[blockData.blockName].spritesheet.animations[blockData.blockName]
+            );
             this.blockSprite.animationSpeed = 0.1;
             this.blockSprite.play();
-
         } else {
             this.blockSprite = new PIXI.Sprite(resources.images[blockData.blockName].texture);
         }
@@ -38,7 +39,6 @@ export default class Block extends PIXI.Container {
 
         if (blockData.rotation) {
             this.blockSprite.angle = blockData.rotation * 90;
-
         }
 
         if (blockData.reflection) {
@@ -47,7 +47,6 @@ export default class Block extends PIXI.Container {
         }
 
         this.addChild(this.blockSprite);
-
 
         if (debugMode) {
             // Utils.drawRect(this);

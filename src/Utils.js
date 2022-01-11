@@ -1,11 +1,8 @@
-import {blockSize, tilesProperties} from "./game/Constants";
-import * as PIXI from 'pixi.js'
+import { tilesProperties } from './game/Constants';
 
 export default class Utils {
-
     static getBlockData(fullBlockId) {
-
-        let splitBlockId = fullBlockId.toString().split(".");
+        let splitBlockId = fullBlockId.toString().split('.');
         let blockId = splitBlockId[0];
         let blockAdditionalData = splitBlockId[1];
 
@@ -17,7 +14,6 @@ export default class Utils {
         // Getting basic & additional (i.e. rotations, reflection Etc) block data.
         let blockData;
         blockData = tilesProperties[blockId];
-
 
         if (blockAdditionalData) {
             Utils.appendBlockAdditionalData(blockData, blockAdditionalData);
@@ -38,9 +34,9 @@ export default class Utils {
         }
     }
 
-    static isSpritesIntersect(a, b) {
-        let ab = a.getBounds();
-        let bb = b.getBounds();
-        return ab.x + ab.width > bb.x && ab.x < bb.x + bb.width && ab.y + ab.height > bb.y && ab.y < bb.y + bb.height;
-    }
+    // static isSpritesIntersect(a, b) {
+    //     let ab = a.getBounds();
+    //     let bb = b.getBounds();
+    //     return ab.x + ab.width > bb.x && ab.x < bb.x + bb.width && ab.y + ab.height > bb.y && ab.y < bb.y + bb.height;
+    // }
 }

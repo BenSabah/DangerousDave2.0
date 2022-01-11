@@ -1,11 +1,10 @@
-import * as PIXI from "pixi.js";
-import {debugMode} from "./Constants";
-import Utils from "../Utils";
+import * as PIXI from 'pixi.js';
+import { debugMode } from './Constants';
 
 export default class DaveSprite extends PIXI.Container {
     constructor(resources) {
         super();
-        this.name = "dave";
+        this.name = 'dave';
         this.resources = resources;
 
         this.dave = this.createDaveSprite();
@@ -15,7 +14,7 @@ export default class DaveSprite extends PIXI.Container {
     }
 
     createDaveSprite() {
-        return new PIXI.Sprite(this.resources.images["daveStand"].texture);
+        return new PIXI.Sprite(this.resources.images['daveStand'].texture);
     }
 
     moveLeft(speed) {
@@ -34,7 +33,7 @@ export default class DaveSprite extends PIXI.Container {
         this.y += speed;
     }
 
-    drawFrame(lineWidth = 1, color = 0xFFFFFF) {
+    drawFrame(lineWidth = 1, color = 0xffffff) {
         if (debugMode) {
             const graphics = new PIXI.Graphics();
             graphics.lineStyle(lineWidth, color);
