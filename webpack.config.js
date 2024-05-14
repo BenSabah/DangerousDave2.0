@@ -27,8 +27,10 @@ module.exports = {
             filename: "./index.html"
         }),
 
-        new CopyPlugin([
-            {from: "./resources/", to: './resources/'},
-        ])
+        new CopyPlugin({
+            patterns: [
+                {from: "./resources/", to: './resources/'},
+            ],
+        })
     ]
 };
