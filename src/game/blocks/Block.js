@@ -34,6 +34,8 @@ export default class Block extends PIXI.Container {
 
         const textureWidth = this.blockSprite.texture.width;
         const textureHeight = this.blockSprite.texture.height;
+        this.blockWidth = textureWidth;
+        this.blockHeight = textureHeight;
         this.blockSprite.position.set(textureWidth * 0.5, textureHeight * 0.5);
         this.blockSprite.anchor.set(0.5);
 
@@ -49,7 +51,19 @@ export default class Block extends PIXI.Container {
         this.addChild(this.blockSprite);
 
         if (debugMode) {
-            // Utils.drawRect(this);
+            const graphics = new PIXI.Graphics();
+            graphics.lineStyle(1, 0x00ff00);
+            graphics.drawRect(0, 0, this.blockWidth, this.blockHeight);
+            this.addChild(graphics);
         }
+    }
+
+    getHitbox() {
+        return {
+            x: this.x,
+            y: this.y,
+            width: this.blockWidth,
+            height: this.blockHeight,
+        };
     }
 }

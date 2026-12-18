@@ -23,6 +23,13 @@ new Initializer(appContainer, app, model);
 
 const Keyboard = require('pixi.js-keyboard');
 
+window.addEventListener('blur', () => Keyboard.clear());
+window.addEventListener('keydown', event => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(event.code)) {
+        event.preventDefault();
+    }
+});
+
 function gameLoop(delta) {
     //Update the current game state:
     play(delta);
@@ -30,10 +37,17 @@ function gameLoop(delta) {
 }
 
 function play(delta) {
-    let dave = model.getDave();
-    const speed = 3 * delta;
-    if (Keyboard.isKeyDown('ArrowLeft', 'KeyA')) dave.moveLeft(speed);
-    if (Keyboard.isKeyDown('ArrowRight', 'KeyD')) dave.moveRight(speed);
-    if (Keyboard.isKeyDown('ArrowUp', 'KeyW')) dave.moveUp(speed);
-    if (Keyboard.isKeyDown('ArrowDown', 'KeyS')) dave.moveDown(speed);
+    const dave = model.getDave();
+    const level = model.getCurrentLevel();
+    if (!dave || !level) return;
+
+    dave.update(
+        delta,
+        {
+            left: Keyboard.isKeyDown('ArrowLeft', 'KeyA'),
+            right: Keyboard.isKeyDown('ArrowRight', 'KeyD'),
+            jumpPressed: Keyboard.isKeyPressed('ArrowUp', 'KeyW', 'Space'),
+        },
+        level
+    );
 }

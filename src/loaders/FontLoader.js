@@ -10,13 +10,20 @@ export default class FontLoader {
                 fonts.push(FONTS[key]);
             }
 
-            this.loadCss('./resources/fonts/font.css').then(() => {
-                const fontLoadPromises = fonts.map(font => {
-                    const fontObserver = new FontFaceObserver(font);
-                    return fontObserver.load();
+            this.loadCss('./resources/fonts/font.css')
+                .then(() => {
+                    const fontLoadPromises = fonts.map(font => {
+                        const fontObserver = new FontFaceObserver(font);
+                        return fontObserver.load().catch(err => {
+                            console.warn(`Font "${font}" failed to load:`, err);
+                        });
+                    });
+                    Promise.all(fontLoadPromises).then(resolve);
+                })
+                .catch(err => {
+                    console.warn('Failed to load font stylesheet:', err);
+                    resolve();
                 });
-                Promise.all(fontLoadPromises).then(resolve);
-            });
         });
     }
 
