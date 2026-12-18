@@ -1,6 +1,7 @@
 export default class MyModel {
     constructor() {
         this.dave = null;
+        this.currentLevel = null;
         this.score = 0;
         this.level = 1;
         this.lives = 3;
@@ -14,5 +15,13 @@ export default class MyModel {
 
     setDave(dave) {
         this.dave = dave;
+    }
+
+    getCurrentLevel() {
+        return this.currentLevel;
+    }
+
+    setCurrentLevel(level) {
+        this.currentLevel = level;
     }
 }

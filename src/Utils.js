@@ -12,8 +12,7 @@ export default class Utils {
         }
 
         // Getting basic & additional (i.e. rotations, reflection Etc) block data.
-        let blockData;
-        blockData = tilesProperties[blockId];
+        const blockData = { ...tilesProperties[blockId] };
 
         if (blockAdditionalData) {
             Utils.appendBlockAdditionalData(blockData, blockAdditionalData);
@@ -34,9 +33,7 @@ export default class Utils {
         }
     }
 
-    // static isSpritesIntersect(a, b) {
-    //     let ab = a.getBounds();
-    //     let bb = b.getBounds();
-    //     return ab.x + ab.width > bb.x && ab.x < bb.x + bb.width && ab.y + ab.height > bb.y && ab.y < bb.y + bb.height;
-    // }
+    static rectsOverlap(a, b) {
+        return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+    }
 }

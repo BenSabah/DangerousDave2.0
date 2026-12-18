@@ -9,9 +9,12 @@ export default class BaseLevel extends PIXI.Container {
 
         this.resources = resources;
         this.model = model;
+        this.collidableBlocks = [];
+        this.gameBounds = { left: 0, top: 0, right: 0, bottom: 0 };
 
         this.fillScreenArea(this.getGameScreenDimensions(), this.getLevelMap());
         this.createDave();
+        this.model.setCurrentLevel(this);
     }
 
     getTopBarDimensions() {
@@ -35,6 +38,11 @@ export default class BaseLevel extends PIXI.Container {
     }
 
     fillScreenArea(areaDimensions, areaMap) {
+        const left = blockSize * areaDimensions.x;
+        const top = blockSize * areaDimensions.y;
+        let right = blockSize * (areaDimensions.x + areaDimensions.width);
+        let bottom = blockSize * (areaDimensions.y + areaDimensions.height);
+
         const columnLength = Math.min(areaMap.length, areaDimensions.height);
         for (let y = 0; y < columnLength; y++) {
             const lineLength = Math.min(areaMap[y].length, areaDimensions.width);
@@ -44,13 +52,30 @@ export default class BaseLevel extends PIXI.Container {
                 debugMode && console.log(`(${x},${y})\t- ${blockID}`);
                 const symbol = new Block(this.resources, blockID, areaDimensions.x + x, areaDimensions.y + y);
                 this.addChild(symbol);
+
+                if (symbol.collidable) {
+                    this.collidableBlocks.push(symbol);
+                }
+
+                right = Math.max(right, symbol.x + symbol.blockWidth);
+                bottom = Math.max(bottom, symbol.y + symbol.blockHeight);
             }
         }
+
+        this.gameBounds = { left, top, right, bottom };
 
         if (debugMode) {
             this.drawRect(this.getTopBarDimensions(), 0x0000ff, 2);
             this.drawRect(this.getBottomDimensions(), 0x00ff00, 2);
         }
+    }
+
+    getCollidableBlocks() {
+        return this.collidableBlocks;
+    }
+
+    getGameBounds() {
+        return this.gameBounds;
     }
 
     createDave() {
