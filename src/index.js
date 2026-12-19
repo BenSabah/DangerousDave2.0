@@ -2,9 +2,7 @@ import * as PIXI from 'pixi.js';
 import appConfig from './config/app.config';
 import Initializer from './initializer/Initializer';
 import MyModel from './game/myModel.js';
-
-// window.PIXI = PIXI;
-// PIXI.settings.TARGET_FPMS = 0.06;
+import SoundManager from './game/SoundManager';
 
 const appContainer = new PIXI.Container();
 PIXI.settings.SCALE_MODE = PIXI.SCALE_MODES.NEAREST;
@@ -19,35 +17,55 @@ app.ticker.add(delta => gameLoop(delta));
 document.getElementById('app').appendChild(app.view);
 
 let model = new MyModel();
+const sound = new SoundManager(model);
 new Initializer(appContainer, app, model);
 
 const Keyboard = require('pixi.js-keyboard');
 
 window.addEventListener('blur', () => Keyboard.clear());
 window.addEventListener('keydown', event => {
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(event.code)) {
+    if (!model.isPaused() && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(event.code)) {
         event.preventDefault();
     }
 });
 
 function gameLoop(delta) {
-    //Update the current game state:
     play(delta);
     Keyboard.update();
 }
 
 function play(delta) {
+    const levelManager = model.getLevelManager();
+    const overlayScreen = levelManager && typeof levelManager.getActiveOverlayScreen === 'function'
+        ? levelManager.getActiveOverlayScreen()
+        : null;
+
+    if (model.isPaused()) {
+        Keyboard.clear();
+        return;
+    }
+
+    if (overlayScreen && typeof overlayScreen.update === 'function') {
+        overlayScreen.update(delta);
+    }
+
     const dave = model.getDave();
     const level = model.getCurrentLevel();
     if (!dave || !level) return;
 
-    dave.update(
-        delta,
-        {
-            left: Keyboard.isKeyDown('ArrowLeft', 'KeyA'),
-            right: Keyboard.isKeyDown('ArrowRight', 'KeyD'),
-            jumpPressed: Keyboard.isKeyPressed('ArrowUp', 'KeyW', 'Space'),
-        },
-        level
-    );
+    const input = {
+        left: Keyboard.isKeyDown('ArrowLeft', 'KeyA'),
+        right: Keyboard.isKeyDown('ArrowRight', 'KeyD'),
+        up: Keyboard.isKeyDown('ArrowUp', 'KeyW'),
+        down: Keyboard.isKeyDown('ArrowDown', 'KeyS'),
+        jumpPressed: Keyboard.isKeyDown('ArrowUp', 'KeyW', 'Space'),
+        shootJustPressed: Keyboard.isKeyPressed(model.getShootKey(), 'ControlLeft', 'ControlRight', 'KeyZ', 'KeyF'),
+        jetpackJustPressed: Keyboard.isKeyPressed(model.getJetpackKey(), 'AltLeft', 'AltRight', 'KeyJ', 'KeyE'),
+    };
+
+    if (typeof level.update === 'function') {
+        level.update(delta, input, sound);
+    } else {
+        dave.update(delta, input, level);
+    }
 }
