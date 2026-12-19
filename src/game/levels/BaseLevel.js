@@ -1,23 +1,55 @@
 import * as PIXI from 'pixi.js';
-import { blockSize, debugMode } from '../Constants';
+import Utils from '../../Utils';
+import { BLOCKS, blockSize, isDebugMode } from '../Constants';
 import DaveSprite from '../DaveSprite';
 import Block from '../blocks/Block';
+import PortalBlock from '../blocks/PortalBlock';
+import DoorBlock from '../blocks/DoorBlock';
+import Header from '../Header';
+import Monster from '../entities/Monster';
+import Bullet from '../entities/Bullet';
+import Explosion from '../entities/Explosion';
+
+const CAMERA_SCROLL_LEFT_X = 32;
+const CAMERA_SCROLL_RIGHT_X = 280;
+const CAMERA_SCROLL_STEP_COLS = 15;
 
 export default class BaseLevel extends PIXI.Container {
-    constructor(resources, model) {
+    constructor(resources, model, levelManager = null, options = {}) {
         super();
 
         this.resources = resources;
         this.model = model;
+        this.levelManager = levelManager;
+        this.options = options || {};
         this.collidableBlocks = [];
+        this.climbableBlocks = [];
+        this.collectableBlocks = [];
+        this.portalBlocks = [];
+        this.harmfulBlocks = [];
+        this.monsters = [];
+        this.bullets = [];
+        this.explosions = [];
+        this.requiresTrophy = false;
+        this.hasTrophy = false;
+        this.isTransitioning = false;
+        this.warped = false;
+        this.scrollCol = 0;
+        this.maxScrollCol = 0;
         this.gameBounds = { left: 0, top: 0, right: 0, bottom: 0 };
 
+        this.worldContainer = new PIXI.Container();
+        this.addChild(this.worldContainer);
+        this.worldMask = null;
+
         this.fillScreenArea(this.getGameScreenDimensions(), this.getLevelMap());
+        this.createMonsters();
+        this.createHeader();
         this.createDave();
         this.model.setCurrentLevel(this);
     }
 
-    getTopBarDimensions() {
+    getHeaderDimensions() {
         return { x: 0, y: 0, width: 0, height: 0 };
     }
 
@@ -25,7 +57,7 @@ export default class BaseLevel extends PIXI.Container {
         return { x: 0, y: 0, width: 0, height: 0 };
     }
 
-    getBottomDimensions() {
+    getFooterDimensions() {
         return { x: 0, y: 0, width: 0, height: 0 };
     }
 
@@ -34,57 +66,409 @@ export default class BaseLevel extends PIXI.Container {
     }
 
     getDaveInitPosition() {
-        return { x: 0, y: 0, width: 0, height: 0 };
+        return { x: 0, y: 0 };
+    }
+
+    getMonsterSpawns() {
+        return [];
+    }
+
+    getMonsterPath() {
+        return [];
+    }
+
+    getWarpConfig() {
+        return null;
     }
 
     fillScreenArea(areaDimensions, areaMap) {
         const left = blockSize * areaDimensions.x;
         const top = blockSize * areaDimensions.y;
-        let right = blockSize * (areaDimensions.x + areaDimensions.width);
-        let bottom = blockSize * (areaDimensions.y + areaDimensions.height);
+        const viewWidth = blockSize * areaDimensions.width;
+        const viewHeight = blockSize * areaDimensions.height;
+        let maxCols = areaDimensions.width;
+        for (let y = 0; y < areaMap.length; y++) {
+            maxCols = Math.max(maxCols, areaMap[y].length);
+        }
+        let right = left + blockSize * maxCols;
+        let bottom = top + viewHeight;
+        this.maxScrollCol = Math.max(0, maxCols - areaDimensions.width);
 
-        const columnLength = Math.min(areaMap.length, areaDimensions.height);
-        for (let y = 0; y < columnLength; y++) {
-            const lineLength = Math.min(areaMap[y].length, areaDimensions.width);
-            for (let x = 0; x < lineLength; x++) {
-                const blockID = areaMap[y][x];
-                if (blockID === 0) continue;
-                debugMode && console.log(`(${x},${y})\t- ${blockID}`);
-                const symbol = new Block(this.resources, blockID, areaDimensions.x + x, areaDimensions.y + y);
-                this.addChild(symbol);
+        if (viewWidth > 0 && viewHeight > 0) {
+            const mask = new PIXI.Graphics();
+            if (typeof mask.beginFill === 'function') {
+                mask.beginFill(0xffffff);
+                mask.drawRect(left, top, viewWidth, viewHeight);
+                mask.endFill();
+                this.addChild(mask);
+                this.worldContainer.mask = mask;
+                this.worldMask = mask;
+            }
+        }
+
+        const rows = Math.min(areaMap.length, areaDimensions.height);
+        for (let y = 0; y < rows; y++) {
+            const columns = areaMap[y].length;
+            for (let x = 0; x < columns; x++) {
+                const blockEntry = areaMap[y][x];
+                if (
+                    !blockEntry ||
+                    blockEntry === BLOCKS.BLANK ||
+                    (typeof blockEntry === 'object' && blockEntry.id === BLOCKS.BLANK.id && !blockEntry.portal)
+                ) {
+                    continue;
+                }
+                const blockData = Utils.getBlockData(blockEntry);
+                const symbol = this.createBlock(blockEntry, areaDimensions.x + x, areaDimensions.y + y, blockData);
+                this.worldContainer.addChild(symbol);
 
                 if (symbol.collidable) {
                     this.collidableBlocks.push(symbol);
                 }
 
+                if (symbol.climbable) {
+                    this.climbableBlocks.push(symbol);
+                }
+
+                if (symbol.collectable && !symbol.portal) {
+                    this.collectableBlocks.push(symbol);
+                    if (symbol.blockName === 'trophy') {
+                        this.requiresTrophy = true;
+                    }
+                }
+
+                if (symbol.portal) {
+                    this.portalBlocks.push(symbol);
+                }
+
+                if (symbol.harmful) {
+                    this.harmfulBlocks.push(symbol);
+                }
+
                 right = Math.max(right, symbol.x + symbol.blockWidth);
                 bottom = Math.max(bottom, symbol.y + symbol.blockHeight);
+
+                if (isDebugMode()) {
+                    console.log(`(${x},${y})\t- ${blockData.id} (${blockData.blockName})`);
+                }
             }
         }
 
         this.gameBounds = { left, top, right, bottom };
 
-        if (debugMode) {
-            this.drawRect(this.getTopBarDimensions(), 0x0000ff, 2);
-            this.drawRect(this.getBottomDimensions(), 0x00ff00, 2);
+        if (isDebugMode()) {
+            this.drawRect(this.getHeaderDimensions(), 0x0000ff, 2);
+            this.drawRect(this.getFooterDimensions(), 0x00ff00, 2);
         }
+    }
+
+    createBlock(blockEntry, x, y, blockData = Utils.getBlockData(blockEntry)) {
+        if (blockData.portal) {
+            if (blockData.blockName === 'door') {
+                return new DoorBlock(this.resources, blockEntry, x, y);
+            }
+            return new PortalBlock(this.resources, blockEntry, x, y);
+        }
+        return new Block(this.resources, blockEntry, x, y);
     }
 
     getCollidableBlocks() {
         return this.collidableBlocks;
     }
 
+    getClimbableBlocks() {
+        return this.climbableBlocks;
+    }
+
+    getCollectableBlocks() {
+        return this.collectableBlocks;
+    }
+
+    collectBlock(block) {
+        const index = this.collectableBlocks.indexOf(block);
+        if (index === -1) return;
+
+        this.collectableBlocks.splice(index, 1);
+        this.worldContainer.removeChild(block);
+        if (typeof block.destroy === 'function') {
+            block.destroy({ children: true });
+        }
+        if (block.blockName === 'trophy') {
+            this.hasTrophy = true;
+            if (this.header && typeof this.header.setTrophyCollected === 'function') {
+                this.header.setTrophyCollected(true);
+            }
+            if (this.sound) this.sound.playTrophy();
+        } else if (block.blockName === 'gun') {
+            if (this.model && typeof this.model.setHasGun === 'function') {
+                this.model.setHasGun(true);
+            }
+            if (this.sound) this.sound.playCollect();
+        } else if (block.blockName === 'jetpack') {
+            if (this.model) {
+                if (typeof this.model.setHasJetpack === 'function') this.model.setHasJetpack(true);
+                if (typeof this.model.setJetpackFuel === 'function') this.model.setJetpackFuel(100);
+            }
+            if (this.sound) this.sound.playCollect();
+        } else if (this.sound && block.points) {
+            this.sound.playCollect();
+        }
+        this.model.addScore(block.points);
+    }
+
+    checkPortalInteraction(daveBox) {
+        if (this.isTransitioning || !this.portalBlocks.length) return false;
+
+        for (let i = 0; i < this.portalBlocks.length; i++) {
+            const portal = this.portalBlocks[i];
+            if (!portal.canActivate(this)) continue;
+            if (!Utils.rectsOverlap(daveBox, portal.getHitbox())) continue;
+
+            return portal.activate(this);
+        }
+
+        return false;
+    }
+
+    checkHarmfulInteraction(daveBox) {
+        if (this.isTransitioning || !this.harmfulBlocks.length) return false;
+        if (this.model && typeof this.model.isInvincible === 'function' && this.model.isInvincible()) {
+            return false;
+        }
+
+        for (let i = 0; i < this.harmfulBlocks.length; i++) {
+            if (Utils.rectsOverlap(daveBox, this.harmfulBlocks[i].getHitbox())) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    handleDaveDeath() {
+        if (this.isTransitioning) return;
+        this.isTransitioning = true;
+
+        const finalScore = this.model.getScore();
+        const remainingLives = this.model.loseLifeFromCookie();
+        if (remainingLives <= 0) {
+            this.model.resetProgress();
+            if (this.levelManager && typeof this.levelManager.showMainScreen === 'function') {
+                this.levelManager.showMainScreen({ gameOver: true, score: finalScore });
+            }
+            return;
+        }
+
+        if (this.levelManager) {
+            const currentLevel = this.model.getLevel();
+            const respawnLevel =
+                typeof currentLevel === 'string' && !Number.isInteger(Number(currentLevel))
+                    ? currentLevel
+                    : this.model.getSavedLevel();
+            Promise.resolve(this.levelManager.loadLevel(respawnLevel)).catch(err => {
+                console.error('Failed to respawn level:', err);
+            });
+        }
+    }
+
     getGameBounds() {
         return this.gameBounds;
     }
 
+    createHeader() {
+        const topBar = this.getHeaderDimensions();
+        const bottomBar = this.getFooterDimensions();
+        if (topBar.width > 0 && topBar.height > 0) {
+            this.header = new Header(this.model, topBar, this.resources, bottomBar);
+            this.addChild(this.header);
+        }
+    }
+
+    destroy(options) {
+        if (this.header) {
+            this.header.destroy(options);
+            this.header = null;
+        }
+        super.destroy(options);
+    }
+
+    createMonsters() {
+        const spawns = this.getMonsterSpawns();
+        const path = this.getMonsterPath();
+        for (let i = 0; i < spawns.length; i++) {
+            const monster = new Monster(this.resources, spawns[i], path, i);
+            this.monsters.push(monster);
+            this.worldContainer.addChild(monster);
+        }
+    }
+
+    spawnExplosion(x, y) {
+        const explosion = new Explosion(this.resources, x, y);
+        this.explosions.push(explosion);
+        this.worldContainer.addChild(explosion);
+        if (this.sound) this.sound.playExplosion();
+    }
+
+    triggerDaveDeath() {
+        const dave = this.model.getDave();
+        if (!dave || dave.isDying || this.isTransitioning) return;
+        this.spawnExplosion(dave.x, dave.y);
+        dave.startDeathAnimation(() => {
+            this.handleDaveDeath();
+        });
+    }
+
+    setScrollCol(col) {
+        this.scrollCol = Math.max(0, Math.min(this.maxScrollCol, Math.floor(col)));
+        this.worldContainer.x = -this.scrollCol * blockSize;
+    }
+
+    updateCamera(dave) {
+        if (!dave || this.maxScrollCol <= 0) return;
+        const screenX = dave.x + this.worldContainer.x;
+        if (screenX > CAMERA_SCROLL_RIGHT_X && this.scrollCol < this.maxScrollCol) {
+            this.setScrollCol(this.scrollCol + Math.min(CAMERA_SCROLL_STEP_COLS, this.maxScrollCol - this.scrollCol));
+        } else if (screenX < CAMERA_SCROLL_LEFT_X && this.scrollCol > 0) {
+            this.setScrollCol(this.scrollCol - Math.min(CAMERA_SCROLL_STEP_COLS, this.scrollCol));
+        }
+    }
+
+    checkWarpZone(dave) {
+        if (!dave || this.isTransitioning || this.warped) return false;
+        const warp = this.getWarpConfig();
+        if (!warp) return false;
+        const top = this.gameBounds ? this.gameBounds.top : blockSize;
+        if (dave.y >= top) return false;
+
+        const screenX = dave.x + this.worldContainer.x;
+        const atLeftEdge = this.scrollCol === 0 && screenX <= 4;
+        const atRightEdge = this.scrollCol >= this.maxScrollCol && screenX >= 302;
+        if (!atLeftEdge && !atRightEdge) return false;
+
+        this.warped = true;
+        this.isTransitioning = true;
+        if (this.levelManager && typeof this.levelManager.enterWarpZone === 'function') {
+            this.levelManager.enterWarpZone(warp);
+        } else if (this.levelManager) {
+            this.levelManager.loadLevel(warp.targetLevel, { warpSpawn: warp });
+        }
+        return true;
+    }
+
+    update(delta, input, sound = null) {
+        this.sound = sound;
+        const dt = Math.min(Math.max(delta, 0), 2);
+        if (dt === 0) return;
+
+        for (let i = this.explosions.length - 1; i >= 0; i--) {
+            const ex = this.explosions[i];
+            ex.update(dt);
+            if (ex.finished) {
+                this.worldContainer.removeChild(ex);
+                if (typeof ex.destroy === 'function') ex.destroy({ children: true });
+                this.explosions.splice(i, 1);
+            }
+        }
+
+        const dave = this.model.getDave();
+        if (!dave) return;
+
+        dave.update(dt, input, this);
+        if (this.isTransitioning || dave.isDying) return;
+
+        if (this.checkWarpZone(dave)) return;
+        this.updateCamera(dave);
+
+        const viewMinX = this.scrollCol * blockSize;
+        const viewMaxX = viewMinX + 320;
+
+        if (input.shootJustPressed && this.model.getHasGun() && !dave.isClimbing) {
+            const hasPlayerBullet = this.bullets.some(b => b.owner === 'player' && b.active);
+            if (!hasPlayerBullet) {
+                const bx = dave.facing >= 0 ? dave.x + 16 : dave.x - 20;
+                const by = dave.y + 7;
+                const bullet = new Bullet(this.resources, bx, by, dave.facing, 'player', 'player');
+                this.bullets.push(bullet);
+                this.worldContainer.addChild(bullet);
+                if (this.sound) this.sound.playShoot();
+            }
+        }
+
+        const levelNum = typeof this.model.getLevel() === 'number' ? this.model.getLevel() : 1;
+        const daveCenterX = dave.x + 8;
+        const daveBox = dave.getHitbox();
+
+        for (let i = 0; i < this.monsters.length; i++) {
+            const monster = this.monsters[i];
+            if (!monster.alive) continue;
+            const hasMonsterBullet = this.bullets.some(b => b.owner === 'monster' && b.slotId === monster.slotIndex);
+            monster.update(dt, viewMinX, viewMaxX, daveCenterX, hasMonsterBullet, (slotId, sx, sy, dir) => {
+                const mBullet = new Bullet(this.resources, sx, sy, dir, 'monster', slotId);
+                this.bullets.push(mBullet);
+                this.worldContainer.addChild(mBullet);
+            });
+
+            if (!this.model.isInvincible() && monster.isOnScreen(viewMinX, viewMaxX)) {
+                if (Utils.rectsOverlap(daveBox, monster.getHitbox())) {
+                    monster.alive = false;
+                    monster.visible = false;
+                    this.spawnExplosion(monster.x, monster.y);
+                    this.triggerDaveDeath();
+                    return;
+                }
+            }
+        }
+
+        for (let i = this.bullets.length - 1; i >= 0; i--) {
+            const bullet = this.bullets[i];
+            bullet.update(dt, this.collidableBlocks, viewMinX, viewMaxX);
+
+            if (bullet.active && bullet.owner === 'player') {
+                const bBox = bullet.getHitbox();
+                for (let m = 0; m < this.monsters.length; m++) {
+                    const monster = this.monsters[m];
+                    if (monster.alive && Utils.rectsOverlap(bBox, monster.getHitbox())) {
+                        bullet.active = false;
+                        monster.alive = false;
+                        monster.visible = false;
+                        this.spawnExplosion(monster.x, monster.y);
+                        this.model.addScore(levelNum * 100);
+                        break;
+                    }
+                }
+            } else if (bullet.active && bullet.owner === 'monster' && !this.model.isInvincible()) {
+                if (Utils.rectsOverlap(bullet.getHitbox(), daveBox)) {
+                    bullet.active = false;
+                    this.triggerDaveDeath();
+                    return;
+                }
+            }
+
+            if (!bullet.active) {
+                this.worldContainer.removeChild(bullet);
+                if (typeof bullet.destroy === 'function') bullet.destroy({ children: true });
+                this.bullets.splice(i, 1);
+            }
+        }
+    }
+
     createDave() {
         const davePosition = this.getDaveInitPosition();
-        const dave = new DaveSprite(this.resources);
-        dave.x = blockSize * davePosition.x;
-        dave.y = blockSize * davePosition.y;
+        const dave = new DaveSprite(this.resources, this.model);
 
-        this.addChild(dave);
+        if (this.options && this.options.warpSpawn) {
+            const { scrollCol = 0, spawnX = 16 } = this.options.warpSpawn;
+            this.setScrollCol(scrollCol);
+            dave.x = this.scrollCol * blockSize + spawnX;
+            dave.y = blockSize;
+        } else {
+            dave.x = blockSize * davePosition.x;
+            dave.y = blockSize * davePosition.y;
+            this.setScrollCol(Math.max(0, Math.min(this.maxScrollCol, Math.floor(davePosition.x - 10))));
+            if (davePosition.x < 18) this.setScrollCol(0);
+        }
+
+        this.worldContainer.addChild(dave);
         this.model.setDave(dave);
     }
 
