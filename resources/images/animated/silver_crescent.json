@@ -1,0 +1,103 @@
+{
+  "frames": {
+    "silver_crescent_0.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 16,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 20
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 20
+      }
+    },
+    "silver_crescent_1.png": {
+      "frame": {
+        "x": 19,
+        "y": 1,
+        "w": 16,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 20
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 20
+      }
+    },
+    "silver_crescent_2.png": {
+      "frame": {
+        "x": 37,
+        "y": 1,
+        "w": 16,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 20
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 20
+      }
+    },
+    "silver_crescent_3.png": {
+      "frame": {
+        "x": 55,
+        "y": 1,
+        "w": 16,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 20
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 20
+      }
+    }
+  },
+  "animations": {
+    "silver_crescent": [
+      "silver_crescent_0.png",
+      "silver_crescent_1.png",
+      "silver_crescent_2.png",
+      "silver_crescent_3.png"
+    ]
+  },
+  "meta": {
+    "app": "https://www.codeandweb.com/texturepacker",
+    "version": "1.0",
+    "image": "silver_crescent.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 72,
+      "h": 22
+    },
+    "scale": "1"
+  }
+}

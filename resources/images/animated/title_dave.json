@@ -1,0 +1,103 @@
+{
+  "frames": {
+    "title_dave_0.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 112,
+        "h": 47
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 112,
+        "h": 47
+      },
+      "sourceSize": {
+        "w": 112,
+        "h": 47
+      }
+    },
+    "title_dave_1.png": {
+      "frame": {
+        "x": 115,
+        "y": 1,
+        "w": 112,
+        "h": 47
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 112,
+        "h": 47
+      },
+      "sourceSize": {
+        "w": 112,
+        "h": 47
+      }
+    },
+    "title_dave_2.png": {
+      "frame": {
+        "x": 229,
+        "y": 1,
+        "w": 112,
+        "h": 47
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 112,
+        "h": 47
+      },
+      "sourceSize": {
+        "w": 112,
+        "h": 47
+      }
+    },
+    "title_dave_3.png": {
+      "frame": {
+        "x": 343,
+        "y": 1,
+        "w": 112,
+        "h": 47
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 112,
+        "h": 47
+      },
+      "sourceSize": {
+        "w": 112,
+        "h": 47
+      }
+    }
+  },
+  "animations": {
+    "title_dave": [
+      "title_dave_0.png",
+      "title_dave_1.png",
+      "title_dave_2.png",
+      "title_dave_3.png"
+    ]
+  },
+  "meta": {
+    "app": "https://www.codeandweb.com/texturepacker",
+    "version": "1.0",
+    "image": "title_dave.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 456,
+      "h": 49
+    },
+    "scale": "1"
+  }
+}

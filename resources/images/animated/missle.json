@@ -1,0 +1,82 @@
+{
+  "frames": {
+    "missle_0.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 20,
+        "h": 3
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 3
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 3
+      }
+    },
+    "missle_1.png": {
+      "frame": {
+        "x": 23,
+        "y": 1,
+        "w": 20,
+        "h": 3
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 3
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 3
+      }
+    },
+    "missle_2.png": {
+      "frame": {
+        "x": 45,
+        "y": 1,
+        "w": 20,
+        "h": 3
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 3
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 3
+      }
+    }
+  },
+  "animations": {
+    "missle": [
+      "missle_0.png",
+      "missle_1.png",
+      "missle_2.png"
+    ]
+  },
+  "meta": {
+    "app": "https://www.codeandweb.com/texturepacker",
+    "version": "1.0",
+    "image": "missle.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 66,
+      "h": 5
+    },
+    "scale": "1"
+  }
+}

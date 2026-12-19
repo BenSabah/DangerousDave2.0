@@ -1,0 +1,103 @@
+{
+  "frames": {
+    "purple_sun_0.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 24,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 20
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 20
+      }
+    },
+    "purple_sun_1.png": {
+      "frame": {
+        "x": 27,
+        "y": 1,
+        "w": 24,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 20
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 20
+      }
+    },
+    "purple_sun_2.png": {
+      "frame": {
+        "x": 53,
+        "y": 1,
+        "w": 24,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 20
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 20
+      }
+    },
+    "purple_sun_3.png": {
+      "frame": {
+        "x": 79,
+        "y": 1,
+        "w": 24,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 20
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 20
+      }
+    }
+  },
+  "animations": {
+    "purple_sun": [
+      "purple_sun_0.png",
+      "purple_sun_1.png",
+      "purple_sun_2.png",
+      "purple_sun_3.png"
+    ]
+  },
+  "meta": {
+    "app": "https://www.codeandweb.com/texturepacker",
+    "version": "1.0",
+    "image": "purple_sun.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 104,
+      "h": 22
+    },
+    "scale": "1"
+  }
+}

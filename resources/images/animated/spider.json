@@ -1,0 +1,103 @@
+{
+  "frames": {
+    "spider_0.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 28,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "h": 20
+      },
+      "sourceSize": {
+        "w": 28,
+        "h": 20
+      }
+    },
+    "spider_1.png": {
+      "frame": {
+        "x": 31,
+        "y": 1,
+        "w": 28,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "h": 20
+      },
+      "sourceSize": {
+        "w": 28,
+        "h": 20
+      }
+    },
+    "spider_2.png": {
+      "frame": {
+        "x": 61,
+        "y": 1,
+        "w": 28,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "h": 20
+      },
+      "sourceSize": {
+        "w": 28,
+        "h": 20
+      }
+    },
+    "spider_3.png": {
+      "frame": {
+        "x": 91,
+        "y": 1,
+        "w": 28,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "h": 20
+      },
+      "sourceSize": {
+        "w": 28,
+        "h": 20
+      }
+    }
+  },
+  "animations": {
+    "spider": [
+      "spider_0.png",
+      "spider_1.png",
+      "spider_2.png",
+      "spider_3.png"
+    ]
+  },
+  "meta": {
+    "app": "https://www.codeandweb.com/texturepacker",
+    "version": "1.0",
+    "image": "spider.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 120,
+      "h": 22
+    },
+    "scale": "1"
+  }
+}

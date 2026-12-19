@@ -1,0 +1,82 @@
+{
+  "frames": {
+    "dave_jetpack_0.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      }
+    },
+    "dave_jetpack_1.png": {
+      "frame": {
+        "x": 23,
+        "y": 1,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      }
+    },
+    "dave_jetpack_2.png": {
+      "frame": {
+        "x": 45,
+        "y": 1,
+        "w": 20,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 16
+      }
+    }
+  },
+  "animations": {
+    "dave_jetpack": [
+      "dave_jetpack_0.png",
+      "dave_jetpack_1.png",
+      "dave_jetpack_2.png"
+    ]
+  },
+  "meta": {
+    "app": "https://www.codeandweb.com/texturepacker",
+    "version": "1.0",
+    "image": "dave_jetpack.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 66,
+      "h": 18
+    },
+    "scale": "1"
+  }
+}

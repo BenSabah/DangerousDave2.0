@@ -1,0 +1,103 @@
+{
+  "frames": {
+    "explosion_0.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 20,
+        "h": 13
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 13
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 13
+      }
+    },
+    "explosion_1.png": {
+      "frame": {
+        "x": 23,
+        "y": 1,
+        "w": 20,
+        "h": 13
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 13
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 13
+      }
+    },
+    "explosion_2.png": {
+      "frame": {
+        "x": 45,
+        "y": 1,
+        "w": 20,
+        "h": 13
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 13
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 13
+      }
+    },
+    "explosion_3.png": {
+      "frame": {
+        "x": 67,
+        "y": 1,
+        "w": 20,
+        "h": 13
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 13
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 13
+      }
+    }
+  },
+  "animations": {
+    "explosion": [
+      "explosion_0.png",
+      "explosion_1.png",
+      "explosion_2.png",
+      "explosion_3.png"
+    ]
+  },
+  "meta": {
+    "app": "https://www.codeandweb.com/texturepacker",
+    "version": "1.0",
+    "image": "explosion.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 88,
+      "h": 15
+    },
+    "scale": "1"
+  }
+}
