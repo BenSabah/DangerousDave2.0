@@ -14,17 +14,17 @@ const HELP_PAGES = [
             '',
             '',
             '',
-            'YOU USE THE KEYBOARD,',
-            'JOYSTICK OR A MOUSE TO',
-            'TO CONTROL DAVE.',
+            'YOU USE THE KEYBOARD OR',
+            'JOYSTICK TO CONTROL DAVE.',
             '',
             'THESE ARE THE FUNCTION',
             'KEYS THAT ARE AVAILABLE',
             'AT ANY TIME:',
             '',
             'F1 = HELP',
-            'F2 = CHEAT SCREEN',
+            'F2 = CONTROL PANEL',
             'F3 = RESTART GAME',
+            'F4 = CHEATS',
             'F9 = PAUSE GAME',
             'F10 OR ESC = QUIT GAME',
             '',
@@ -45,7 +45,7 @@ const HELP_PAGES = [
             'HIDEOUT. THERE ARE GUNS &',
             'JETPACKS TO AID YOU.',
             '',
-            'IN THE CHEAT SCREEN (F2),',
+            'IN THE CHEATS SCREEN (F4),',
             'YOU WILL FIND THE CHEATS',
             'AND TOOLS TO TEST LEVELS,',
             'TOGGLE GOD MODE, GUN, OR',
@@ -92,18 +92,36 @@ const HELP_PAGES = [
  * Handles original Dangerous Dave F1-F10 function keys and renders retro bitmap dialogs.
  */
 export default class FunctionKeyController {
-    constructor(appContainer, resources, model, levelManager, cheatScreen = null) {
+    constructor(appContainer, resources, model, levelManager, cheatScreen = null, controlPanel = null) {
         this.appContainer = appContainer;
         this.resources = resources;
         this.model = model;
         this.levelManager = levelManager;
         this.cheatScreen = cheatScreen;
+        this.controlPanel = controlPanel;
 
         if (this.cheatScreen) {
             if (typeof this.cheatScreen.setContext === 'function') {
                 this.cheatScreen.setContext(appContainer, resources);
             }
             this.cheatScreen.onBeforeOpen = () => {
+                if (this.controlPanel && this.controlPanel.isOpen()) {
+                    this.controlPanel.close();
+                }
+                if (this.activeModal) {
+                    this.closeModal();
+                }
+            };
+        }
+
+        if (this.controlPanel) {
+            if (typeof this.controlPanel.setContext === 'function') {
+                this.controlPanel.setContext(appContainer, resources);
+            }
+            this.controlPanel.onBeforeOpen = () => {
+                if (this.cheatScreen && this.cheatScreen.isOpen()) {
+                    this.cheatScreen.close();
+                }
                 if (this.activeModal) {
                     this.closeModal();
                 }
@@ -131,9 +149,19 @@ export default class FunctionKeyController {
         }
     }
 
+    isOverlayMenuOpen() {
+        return Boolean(
+            (this.cheatScreen && this.cheatScreen.isOpen()) ||
+                (this.controlPanel && this.controlPanel.isOpen())
+        );
+    }
+
     openModal(type) {
         if (this.cheatScreen && this.cheatScreen.isOpen()) {
             this.cheatScreen.close();
+        }
+        if (this.controlPanel && this.controlPanel.isOpen()) {
+            this.controlPanel.close();
         }
         this.activeModal = type;
         this.helpPage = 0;
@@ -148,7 +176,7 @@ export default class FunctionKeyController {
         for (let i = 0; i < children.length; i++) {
             if (typeof children[i].destroy === 'function') children[i].destroy({ children: true });
         }
-        if (!this.cheatScreen || !this.cheatScreen.isOpen()) {
+        if (!this.isOverlayMenuOpen()) {
             this.model.setPaused(false);
         }
     }
@@ -278,13 +306,22 @@ export default class FunctionKeyController {
         if (code === 'F2') {
             event.preventDefault();
             if (typeof event.stopPropagation === 'function') event.stopPropagation();
+            if (this.controlPanel) {
+                this.controlPanel.toggle();
+            }
+            return;
+        }
+
+        if (code === 'F4') {
+            event.preventDefault();
+            if (typeof event.stopPropagation === 'function') event.stopPropagation();
             if (this.cheatScreen) {
                 this.cheatScreen.toggle();
             }
             return;
         }
 
-        if (this.cheatScreen && this.cheatScreen.isOpen()) return;
+        if (this.isOverlayMenuOpen()) return;
 
         if (code === 'F1') {
             event.preventDefault();
@@ -296,11 +333,6 @@ export default class FunctionKeyController {
             event.preventDefault();
             if (this.activeModal === 'restart') this.closeModal();
             else this.openModal('restart');
-            return;
-        }
-        if (code === 'F4') {
-            event.preventDefault();
-            this.model.setSoundEnabled(!this.model.isSoundEnabled());
             return;
         }
         if (code === 'F9') {
