@@ -1,4 +1,5 @@
 import * as PIXI from 'pixi.js';
+import Utils from '../Utils';
 import BitmapText from './BitmapText';
 import { blockSize } from './Constants';
 
@@ -57,6 +58,8 @@ export default class Header extends PIXI.Container {
         this.trophyPrompt = null;
         this.jetpackIndicator = null;
         this.jetpackFuelFill = null;
+        this.jetpackSegmentPool = [];
+        this.lastJetpackSegments = -1;
         this.gunIndicator = null;
         this.footerWidth = 0;
         if (bottomDimensions && bottomDimensions.width > 0 && bottomDimensions.height > 0) {
@@ -82,10 +85,21 @@ export default class Header extends PIXI.Container {
         const images = this.resources && this.resources.images ? this.resources.images : null;
         const dividerTex = images && images.headerDivider ? images.headerDivider.texture : null;
         if (dividerTex) {
-            const sprite = new PIXI.Sprite(dividerTex);
-            sprite.position.set(0, y);
-            sprite.width = width;
-            container.addChild(sprite);
+            const tileW = dividerTex.width || 16;
+            const count = Math.max(1, Math.ceil(width / tileW));
+            for (let i = 0; i < count; i++) {
+                const x = i * tileW;
+                const sprite = new PIXI.Sprite(dividerTex);
+                if (i % 2 === 1) {
+                    sprite.anchor.set(1, 0);
+                    sprite.scale.x = -1;
+                }
+                sprite.position.set(x, y);
+                if (x + tileW > width) {
+                    sprite.width = width - x;
+                }
+                container.addChild(sprite);
+            }
             return;
         }
 
@@ -163,7 +177,27 @@ export default class Header extends PIXI.Container {
         const fillContainer = new PIXI.Container();
         fillContainer.position.set(barBoxX + 4, 4);
         const pieceTex = images && images.jetpackBarPiece ? images.jetpackBarPiece.texture : null;
-        this.jetpackFuelFill = { container: fillContainer, maxWidth: 120, height: 4, pieceTex };
+        const maxWidth = 120;
+        const height = 4;
+        const pieceW = pieceTex ? pieceTex.width || 2 : 2;
+        const totalSegments = Math.max(1, Math.floor(maxWidth / pieceW));
+        this.jetpackSegmentPool = [];
+        for (let i = 0; i < totalSegments; i++) {
+            let segment;
+            if (pieceTex) {
+                segment = new PIXI.Sprite(pieceTex);
+                segment.position.set(i * pieceW, 0);
+                segment.height = height;
+            } else {
+                segment = new PIXI.Graphics();
+                segment.beginFill(0xff5500);
+                segment.drawRect(i * pieceW, 0, Math.max(1, pieceW - 1), height);
+                segment.endFill();
+            }
+            this.jetpackSegmentPool.push(segment);
+        }
+        this.lastJetpackSegments = 0;
+        this.jetpackFuelFill = { container: fillContainer, maxWidth, height, pieceTex, totalSegments };
         this.jetpackIndicator.addChild(fillContainer);
         this.footer.addChild(this.jetpackIndicator);
 
@@ -218,28 +252,18 @@ export default class Header extends PIXI.Container {
         if (this.jetpackIndicator) {
             this.jetpackIndicator.visible = Boolean(hasJetpack);
             if (hasJetpack && this.jetpackFuelFill) {
-                const { container, maxWidth, height, pieceTex } = this.jetpackFuelFill;
-                const old = container.removeChildren();
-                for (let i = 0; i < old.length; i++) {
-                    if (typeof old[i].destroy === 'function') old[i].destroy();
-                }
-                const pieceW = pieceTex ? pieceTex.width || 2 : 2;
-                const totalSegments = Math.max(1, Math.floor(maxWidth / pieceW));
+                const { container, totalSegments } = this.jetpackFuelFill;
                 const clampedFuel = Math.max(0, Math.min(100, fuel));
                 const activeSegments = Math.max(0, Math.min(totalSegments, Math.ceil((totalSegments * clampedFuel) / 100)));
-                for (let i = 0; i < activeSegments; i++) {
-                    if (pieceTex) {
-                        const segment = new PIXI.Sprite(pieceTex);
-                        segment.position.set(i * pieceW, 0);
-                        segment.height = height;
-                        container.addChild(segment);
-                    } else {
-                        const bar = new PIXI.Graphics();
-                        bar.beginFill(0xff5500);
-                        bar.drawRect(i * pieceW, 0, Math.max(1, pieceW - 1), height);
-                        bar.endFill();
-                        container.addChild(bar);
+                if (activeSegments !== this.lastJetpackSegments) {
+                    const currentCount = container.children.length;
+                    for (let i = currentCount; i < activeSegments; i++) {
+                        container.addChild(this.jetpackSegmentPool[i]);
                     }
+                    for (let i = currentCount - 1; i >= activeSegments; i--) {
+                        container.removeChild(this.jetpackSegmentPool[i]);
+                    }
+                    this.lastJetpackSegments = activeSegments;
                 }
             }
         }
@@ -279,12 +303,7 @@ export default class Header extends PIXI.Container {
     }
 
     updateLives(lives) {
-        const removed = this.livesContainer.removeChildren();
-        for (let i = 0; i < removed.length; i++) {
-            if (typeof removed[i].destroy === 'function') {
-                removed[i].destroy();
-            }
-        }
+        Utils.clearContainer(this.livesContainer);
 
         const count = Math.max(0, Math.floor(lives));
         if (count === 0) return;
@@ -328,6 +347,13 @@ export default class Header extends PIXI.Container {
             this.unsubscribeJetpack();
             this.unsubscribeJetpack = null;
         }
+        for (let i = 0; i < this.jetpackSegmentPool.length; i++) {
+            const seg = this.jetpackSegmentPool[i];
+            if (!seg.parent && typeof seg.destroy === 'function') {
+                seg.destroy();
+            }
+        }
+        this.jetpackSegmentPool.length = 0;
         super.destroy(options);
     }
 }
