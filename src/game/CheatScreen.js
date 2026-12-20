@@ -193,13 +193,6 @@ export default class CheatScreen extends OptionDialog {
     }
 
     renderOptionExtras(hit, row, opt, cardW, isSelected) {
-        const iconTex = this.getTexture(opt);
-        if (iconTex) {
-            const icon = new PIXI.Sprite(iconTex);
-            icon.position.set(Math.floor((cardW - (iconTex.width || 16)) / 2), 2);
-            hit.addChild(icon);
-        }
-
         if (row.isLevelRow) {
             const arrowTex = this.getTexture({ key: 'arrow' });
             if (arrowTex) {
@@ -227,7 +220,7 @@ export default class CheatScreen extends OptionDialog {
             }
         }
 
-        return true;
+        return false;
     }
 
     render() {

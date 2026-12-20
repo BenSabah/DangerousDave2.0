@@ -67,15 +67,7 @@ export default class Block extends PIXI.Container {
     }
 
     syncDebugVisual(enabled = isDebugMode()) {
-        if (this.debugGraphic) {
-            if (this.debugGraphic.parent) {
-                this.debugGraphic.parent.removeChild(this.debugGraphic);
-            }
-            if (typeof this.debugGraphic.destroy === 'function') {
-                this.debugGraphic.destroy();
-            }
-            this.debugGraphic = null;
-        }
+        this.debugGraphic = Utils.destroyChild(this, this.debugGraphic);
         if (enabled) {
             const graphics = new PIXI.Graphics();
             graphics.lineStyle(1, 0x00ff00);

@@ -188,7 +188,6 @@ export default class ControlPanelScreen extends OptionDialog {
         const pending = { ...this.pending };
 
         if (pending.clearData) {
-            GameStorage.clearAllData();
             if (this.model) {
                 this.model.resetProgress();
                 this.model.setColorScheme(DEFAULT_SETTINGS.colorScheme);

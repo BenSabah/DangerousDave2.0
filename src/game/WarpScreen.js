@@ -1,5 +1,6 @@
 import * as PIXI from 'pixi.js';
 import appConfig from '../config/app.config';
+import Utils from '../Utils';
 import { BLOCKS, blockSize } from './Constants';
 import Block from './blocks/Block';
 import BitmapText from './BitmapText';
@@ -71,9 +72,7 @@ export default class WarpScreen extends PIXI.Container {
 
         this.finish = this.finish.bind(this);
         this.onKeyDown = this.onKeyDown.bind(this);
-        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-            window.addEventListener('keydown', this.onKeyDown);
-        }
+        this.removeKeyListener = Utils.addWindowListener('keydown', this.onKeyDown);
     }
 
     onKeyDown(event) {
@@ -99,8 +98,9 @@ export default class WarpScreen extends PIXI.Container {
     finish() {
         if (this.done) return;
         this.done = true;
-        if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
-            window.removeEventListener('keydown', this.onKeyDown);
+        if (this.removeKeyListener) {
+            this.removeKeyListener();
+            this.removeKeyListener = null;
         }
         if (typeof this.onComplete === 'function') {
             this.onComplete(this.warpConfig);
@@ -108,8 +108,9 @@ export default class WarpScreen extends PIXI.Container {
     }
 
     destroy(options) {
-        if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
-            window.removeEventListener('keydown', this.onKeyDown);
+        if (this.removeKeyListener) {
+            this.removeKeyListener();
+            this.removeKeyListener = null;
         }
         super.destroy(options);
     }

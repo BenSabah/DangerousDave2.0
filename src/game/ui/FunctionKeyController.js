@@ -1,4 +1,5 @@
 import * as PIXI from 'pixi.js';
+import Utils from '../../Utils';
 import { DIALOG_CELL_SIZE, renderDialogBox, renderBitmapLines } from './dialogBox';
 
 const HELP_PAGES = [
@@ -132,9 +133,7 @@ export default class FunctionKeyController {
         this.overlay.zIndex = 9999;
 
         this.onKeyDown = this.onKeyDown.bind(this);
-        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-            window.addEventListener('keydown', this.onKeyDown, { capture: true });
-        }
+        this.removeKeyListener = Utils.addWindowListener('keydown', this.onKeyDown, { capture: true });
     }
 
     ensureAttached() {
@@ -168,10 +167,7 @@ export default class FunctionKeyController {
     closeModal() {
         this.activeModal = null;
         this.overlay.visible = false;
-        const children = this.overlay.removeChildren();
-        for (let i = 0; i < children.length; i++) {
-            if (typeof children[i].destroy === 'function') children[i].destroy({ children: true });
-        }
+        Utils.clearContainer(this.overlay);
         if (!this.isOverlayMenuOpen()) {
             this.model.setPaused(false);
         }
@@ -241,10 +237,7 @@ export default class FunctionKeyController {
 
     renderModal() {
         this.ensureAttached();
-        const old = this.overlay.removeChildren();
-        for (let i = 0; i < old.length; i++) {
-            if (typeof old[i].destroy === 'function') old[i].destroy({ children: true });
-        }
+        Utils.clearContainer(this.overlay);
 
         if (!this.activeModal) {
             this.overlay.visible = false;
@@ -383,12 +376,10 @@ export default class FunctionKeyController {
     }
 
     destroy() {
-        if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
-            window.removeEventListener('keydown', this.onKeyDown, { capture: true });
+        if (this.removeKeyListener) {
+            this.removeKeyListener();
+            this.removeKeyListener = null;
         }
-        if (this.overlay.parent) {
-            this.overlay.parent.removeChild(this.overlay);
-        }
-        this.overlay.destroy({ children: true });
+        Utils.destroyChild(this.appContainer, this.overlay);
     }
 }

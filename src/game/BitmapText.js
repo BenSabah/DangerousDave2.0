@@ -1,4 +1,5 @@
 import * as PIXI from 'pixi.js';
+import Utils from '../Utils';
 import {
     GREEN_FONT_GLYPHS,
     WHITE_FONT_GLYPHS,
@@ -6,7 +7,7 @@ import {
 } from '../config/resources';
 
 export const BITMAP_GLYPH_WIDTH = 9;
-export const BITMAP_GLYPH_HEIGHT = 16;
+const BITMAP_GLYPH_HEIGHT = 16;
 
 const FONT_CONFIG = {
     green: {
@@ -57,12 +58,7 @@ export default class BitmapText extends PIXI.Container {
         if (normalized === this.currentText) return;
 
         this.currentText = normalized;
-        const removed = this.removeChildren();
-        for (let i = 0; i < removed.length; i++) {
-            if (typeof removed[i].destroy === 'function') {
-                removed[i].destroy();
-            }
-        }
+        Utils.clearContainer(this);
 
         const cfg = FONT_CONFIG[this.fontName];
         const images = this.resources && this.resources.images ? this.resources.images : null;

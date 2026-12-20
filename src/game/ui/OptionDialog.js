@@ -1,4 +1,5 @@
 import * as PIXI from 'pixi.js';
+import Utils from '../../Utils';
 import BitmapText from '../BitmapText';
 import { renderDialogBox, DIALOG_CELL_SIZE } from './dialogBox';
 
@@ -26,9 +27,7 @@ export default class OptionDialog {
         this.overlay.zIndex = 9999;
 
         this.onKeyDown = this.onKeyDown.bind(this);
-        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-            window.addEventListener('keydown', this.onKeyDown, { capture: true });
-        }
+        this.removeKeyListener = Utils.addWindowListener('keydown', this.onKeyDown, { capture: true });
     }
 
     setContext(appContainer, resources) {
@@ -92,11 +91,7 @@ export default class OptionDialog {
     }
 
     clearOverlayChildren() {
-        if (!this.overlay || typeof this.overlay.removeChildren !== 'function') return;
-        const old = this.overlay.removeChildren();
-        for (let i = 0; i < old.length; i++) {
-            if (typeof old[i].destroy === 'function') old[i].destroy({ children: true });
-        }
+        Utils.clearContainer(this.overlay);
     }
 
     ensureAttached() {
@@ -389,15 +384,11 @@ export default class OptionDialog {
     }
 
     destroy() {
-        if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
-            window.removeEventListener('keydown', this.onKeyDown, { capture: true });
+        if (this.removeKeyListener) {
+            this.removeKeyListener();
+            this.removeKeyListener = null;
         }
         this.clearOverlayChildren();
-        if (this.overlay && this.overlay.parent) {
-            this.overlay.parent.removeChild(this.overlay);
-        }
-        if (this.overlay && typeof this.overlay.destroy === 'function') {
-            this.overlay.destroy({ children: true });
-        }
+        Utils.destroyChild(this.appContainer, this.overlay);
     }
 }
