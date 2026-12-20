@@ -18,10 +18,6 @@ export default class Level6 extends BaseLevel {
         return { x: 0, y: 1, width: 20, height: 10 };
     }
 
-    getFooterDimensions() {
-        return { x: 0, y: 11, width: 20, height: 1.5 };
-    }
-
     getDaveInitPosition() {
         return { x: 2, y: 9 };
     }

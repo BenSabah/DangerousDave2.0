@@ -50,7 +50,7 @@ export default class Header extends PIXI.Container {
             this.davesLabel,
             this.livesContainer
         );
-        this.drawDividerLine(this.topBar, this.headerWidth, this.headerHeight - 2);
+        this.drawDividerLine(this.topBar, this.headerWidth, 12);
         this.updateLives(model.lives);
 
         this.footer = null;
@@ -64,16 +64,9 @@ export default class Header extends PIXI.Container {
         }
 
         this.unsubscribeScore = this.model.onScoreChange(score => this.updateScore(score));
-        this.unsubscribeLives =
-            typeof this.model.onLivesChange === 'function'
-                ? this.model.onLivesChange(lives => this.updateLives(lives))
-                : null;
-        this.unsubscribeGun =
-            typeof this.model.onGunChange === 'function' ? this.model.onGunChange(() => this.updateEquipmentUI()) : null;
-        this.unsubscribeJetpack =
-            typeof this.model.onJetpackChange === 'function'
-                ? this.model.onJetpackChange(() => this.updateEquipmentUI())
-                : null;
+        this.unsubscribeLives = this.model.onLivesChange(lives => this.updateLives(lives));
+        this.unsubscribeGun = this.model.onGunChange(() => this.updateEquipmentUI());
+        this.unsubscribeJetpack = this.model.onJetpackChange(() => this.updateEquipmentUI());
         this.updateEquipmentUI();
     }
 
@@ -127,10 +120,10 @@ export default class Header extends PIXI.Container {
         const images = this.resources && this.resources.images ? this.resources.images : null;
         const texture = images && images.footerGoThruDoor ? images.footerGoThruDoor.texture : null;
         if (texture) {
-            return { node: new PIXI.Sprite(texture), width: texture.width || 135, offsetY: 4 };
+            return { node: new PIXI.Sprite(texture), width: texture.width || 135, offsetY: 18 };
         }
         const fallback = new BitmapText(this.resources, 'GO THRU THE DOOR!');
-        return { node: fallback, width: fallback.textWidth, offsetY: 6 };
+        return { node: fallback, width: fallback.textWidth, offsetY: 20 };
     }
 
     createFooter(bottomDimensions) {
@@ -146,38 +139,38 @@ export default class Header extends PIXI.Container {
 
         this.jetpackIndicator = new PIXI.Container();
         this.jetpackIndicator.visible = false;
-        this.jetpackIndicator.position.set(4, 2);
+        this.jetpackIndicator.position.set(0, 4);
 
         const jetLabelTex = images && images.footerJetpack ? images.footerJetpack.texture : null;
         const jetLabel = jetLabelTex
             ? new PIXI.Sprite(jetLabelTex)
             : new BitmapText(this.resources, 'JETPACK');
-        jetLabel.position.set(0, 0);
+        jetLabel.position.set(4, 0);
         this.jetpackIndicator.addChild(jetLabel);
 
         const jetBarTex = images && images.jetpackBar ? images.jetpackBar.texture : null;
-        const jetBarX = (jetLabelTex ? jetLabelTex.width : jetLabel.textWidth) + 6;
-        const barWidth = jetBarTex ? Math.min(128, jetBarTex.width) : 128;
-        const barHeight = 11;
+        const barBoxX = 72;
+        const barWidth = 128;
+        const barHeight = 12;
         if (jetBarTex) {
             const barSprite = new PIXI.Sprite(jetBarTex);
-            barSprite.position.set(jetBarX, 0);
-            barSprite.width = barWidth;
-            barSprite.height = barHeight;
+            const padX = jetBarTex.width > barWidth ? Math.floor((jetBarTex.width - barWidth) / 2) : 0;
+            const padY = jetBarTex.height > barHeight ? 1 : 0;
+            barSprite.position.set(barBoxX - padX, -padY);
             this.jetpackIndicator.addChild(barSprite);
         }
 
         const fillContainer = new PIXI.Container();
-        fillContainer.position.set(jetBarX + 4, 3);
+        fillContainer.position.set(barBoxX + 4, 4);
         const pieceTex = images && images.jetpackBarPiece ? images.jetpackBarPiece.texture : null;
-        this.jetpackFuelFill = { container: fillContainer, maxWidth: barWidth - 8, height: barHeight - 6, pieceTex };
+        this.jetpackFuelFill = { container: fillContainer, maxWidth: 120, height: 4, pieceTex };
         this.jetpackIndicator.addChild(fillContainer);
         this.footer.addChild(this.jetpackIndicator);
 
         const gunTex = images && images.footerGun ? images.footerGun.texture : null;
         this.gunIndicator = gunTex ? new PIXI.Sprite(gunTex) : new BitmapText(this.resources, 'GUN');
         const gunWidth = gunTex ? gunTex.width : this.gunIndicator.textWidth;
-        this.gunIndicator.position.set(Math.max(0, footerWidth - gunWidth - 6), 2);
+        this.gunIndicator.position.set(Math.max(0, Math.min(240, footerWidth - gunWidth - 6)), 4);
         this.gunIndicator.visible = false;
         this.footer.addChild(this.gunIndicator);
 
@@ -195,7 +188,7 @@ export default class Header extends PIXI.Container {
 
         let cursorX = startX;
         if (leftTrophy) {
-            leftTrophy.position.set(cursorX, 4);
+            leftTrophy.position.set(cursorX, 17);
             this.trophyPrompt.addChild(leftTrophy);
             cursorX += trophyWidth + gap;
         }
@@ -205,7 +198,7 @@ export default class Header extends PIXI.Container {
         cursorX += messageWidth + gap;
 
         if (rightTrophy) {
-            rightTrophy.position.set(cursorX, 4);
+            rightTrophy.position.set(cursorX, 17);
             this.trophyPrompt.addChild(rightTrophy);
         }
 
@@ -214,9 +207,9 @@ export default class Header extends PIXI.Container {
 
     updateEquipmentUI() {
         if (!this.footer) return;
-        const hasGun = typeof this.model.getHasGun === 'function' && this.model.getHasGun();
-        const hasJetpack = typeof this.model.getHasJetpack === 'function' && this.model.getHasJetpack();
-        const fuel = typeof this.model.getJetpackFuel === 'function' ? this.model.getJetpackFuel() : 0;
+        const hasGun = this.model.getHasGun();
+        const hasJetpack = this.model.getHasJetpack();
+        const fuel = this.model.getJetpackFuel();
 
         if (this.gunIndicator) {
             this.gunIndicator.visible = Boolean(hasGun);
@@ -252,15 +245,8 @@ export default class Header extends PIXI.Container {
         }
 
         if (this.trophyPrompt) {
-            const equipmentVisible = Boolean(hasGun || hasJetpack);
-            if (equipmentVisible) {
-                this.trophyPrompt.scale.set(0.75, 0.72);
-                const scaledW = (this.footerWidth || 320) * 0.75;
-                this.trophyPrompt.position.set(Math.floor(((this.footerWidth || 320) - scaledW) / 2), 11);
-            } else {
-                this.trophyPrompt.scale.set(1, 1);
-                this.trophyPrompt.position.set(0, 0);
-            }
+            this.trophyPrompt.scale.set(1, 1);
+            this.trophyPrompt.position.set(0, 0);
         }
     }
 
@@ -320,7 +306,7 @@ export default class Header extends PIXI.Container {
 
         for (let i = 0; i < count; i++) {
             const icon = new PIXI.Sprite(lifeTexture);
-            icon.position.set(i * step, 0);
+            icon.position.set(i * step, -2);
             this.livesContainer.addChild(icon);
         }
     }

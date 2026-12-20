@@ -164,55 +164,18 @@ export default class DaveSprite extends PIXI.Container {
         return DIR.NONE;
     }
 
-    pointInBlock(worldX, worldY, block) {
-        const b = block.getHitbox();
-        return worldX >= b.x && worldX < b.x + b.width && worldY >= b.y && worldY < b.y + b.height;
-    }
-
     probeCollision(level, dx, dy, allowWarpTopExit = false) {
-        const worldX = this.x + dx;
-        const worldY = this.y + dy;
         if (!level) return 0;
-
-        if (typeof level.getCollisionTypeAt === 'function') {
-            return level.getCollisionTypeAt(worldX, worldY, allowWarpTopExit);
-        }
-
-        const bounds = typeof level.getGameBounds === 'function' ? level.getGameBounds() : null;
-        if (bounds) {
-            if (worldX < bounds.left || worldX >= bounds.right) return 1;
-            if (worldY < bounds.top || worldY >= bounds.bottom) return 0;
-        }
-
-        const collidables = typeof level.getCollidableBlocks === 'function' ? level.getCollidableBlocks() : [];
-        for (let i = 0; i < collidables.length; i++) {
-            if (this.pointInBlock(worldX, worldY, collidables[i])) return 1;
-        }
-        const harmfuls = Array.isArray(level.harmfulBlocks) ? level.harmfulBlocks : [];
-        for (let i = 0; i < harmfuls.length; i++) {
-            if (this.pointInBlock(worldX, worldY, harmfuls[i])) return 2;
-        }
-        return 0;
+        return level.getCollisionTypeAt(this.x + dx, this.y + dy, allowWarpTopExit);
     }
 
     probeClimbable(level, dx, dy) {
-        const worldX = this.x + dx;
-        const worldY = this.y + dy;
         if (!level) return false;
-
-        if (typeof level.isClimbableAt === 'function') {
-            return level.isClimbableAt(worldX, worldY);
-        }
-
-        const climbables = typeof level.getClimbableBlocks === 'function' ? level.getClimbableBlocks() : [];
-        for (let i = 0; i < climbables.length; i++) {
-            if (this.pointInBlock(worldX, worldY, climbables[i])) return true;
-        }
-        return false;
+        return level.isClimbableAt(this.x + dx, this.y + dy);
     }
 
     isInvincible() {
-        return Boolean(this.model && typeof this.model.isInvincible === 'function' && this.model.isInvincible());
+        return Boolean(this.model && this.model.isInvincible());
     }
 
     syncInitialGroundState(level, allowWarpTopExit = false) {
@@ -234,11 +197,11 @@ export default class DaveSprite extends PIXI.Container {
     triggerHarmfulDeath(level, sound) {
         if (this.isInvincible()) return false;
         if (sound) sound.playOuch();
-        if (level && typeof level.spawnExplosion === 'function') {
+        if (level) {
             level.spawnExplosion(this.x, this.y);
         }
         this.startDeathAnimation(() => {
-            if (level && typeof level.handleDaveDeath === 'function') {
+            if (level) {
                 level.handleDaveDeath();
             }
         });
@@ -254,7 +217,7 @@ export default class DaveSprite extends PIXI.Container {
     }
 
     scrollIfNeeded(level) {
-        if (level && typeof level.updateCamera === 'function') {
+        if (level) {
             level.updateCamera(this);
         }
     }
@@ -304,13 +267,11 @@ export default class DaveSprite extends PIXI.Container {
 
         const checkInteractions = () => {
             this.collectItems(level);
-            if (level && typeof level.checkHarmfulInteraction === 'function') {
+            if (level) {
                 if (level.checkHarmfulInteraction(this.getHarmfulBox())) {
                     this.triggerHarmfulDeath(level, sound);
                     return true;
                 }
-            }
-            if (level && typeof level.checkPortalInteraction === 'function') {
                 if (level.checkPortalInteraction(this.getInteractionBox())) {
                     return true;
                 }
@@ -818,9 +779,8 @@ export default class DaveSprite extends PIXI.Container {
     }
 
     stepJetpackTick(dir, level, allowWarpTopExit, sound) {
-        if (this.model && typeof this.model.setJetpackFuel === 'function') {
-            const infinite = typeof this.model.isInfiniteJetpack === 'function' && this.model.isInfiniteJetpack();
-            if (infinite) {
+        if (this.model) {
+            if (this.model.isInfiniteJetpack()) {
                 if (this.model.getJetpackFuel() < 100) {
                     this.model.setJetpackFuel(100);
                 }
@@ -893,7 +853,7 @@ export default class DaveSprite extends PIXI.Container {
     }
 
     canExitTopForWarp(level) {
-        if (!level || typeof level.getWarpConfig !== 'function' || !level.getWarpConfig()) {
+        if (!level || !level.getWarpConfig()) {
             return false;
         }
         const scrollCol = level.scrollCol || 0;
@@ -934,7 +894,7 @@ export default class DaveSprite extends PIXI.Container {
     }
 
     collectItems(level) {
-        if (!level || typeof level.getCollectableBlocks !== 'function') return;
+        if (!level) return;
         const collectables = level.getCollectableBlocks();
         if (!collectables.length) return;
 

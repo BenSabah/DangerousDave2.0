@@ -29,6 +29,7 @@ export const DEFAULT_GAME_DATA = {
     score: 0,
     lives: 3,
     debugMode: false,
+    invincible: false,
     cheated: false,
 };
 
@@ -47,6 +48,7 @@ export default class GameStorage {
         const hasJetpack = Boolean(raw.hasJetpack);
         const infiniteJetpack = Boolean(raw.infiniteJetpack);
         const debugMode = Boolean(raw.debugMode);
+        const invincible = Boolean(raw.invincible);
         const cheated = Boolean(raw.cheated);
 
         const parsedFuel = Number(raw.jetpackFuel);
@@ -66,6 +68,7 @@ export default class GameStorage {
             score,
             lives,
             debugMode,
+            invincible,
             cheated,
         };
     }
@@ -158,6 +161,14 @@ export default class GameStorage {
                 score: Math.max(0, Math.floor(item.score)),
                 level: Math.max(1, Math.floor(item.level || 1)),
             }));
+    }
+
+    static isHighScore(score, limit = 5) {
+        const numericScore = Math.max(0, Math.floor(score || 0));
+        if (numericScore <= 0) return false;
+        const scores = GameStorage.loadHighScores();
+        if (scores.length < limit) return true;
+        return numericScore > scores[limit - 1].score;
     }
 
     static recordHighScore(score, level = 1, name = 'DAVE') {

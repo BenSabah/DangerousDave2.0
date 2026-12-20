@@ -64,7 +64,7 @@ export default class BaseLevel extends PIXI.Container {
     }
 
     getFooterDimensions() {
-        return { x: 0, y: 0, width: 0, height: 0 };
+        return { x: 0, y: 166 / blockSize, width: 20, height: 34 / blockSize };
     }
 
     getLevelMap() {
@@ -106,10 +106,17 @@ export default class BaseLevel extends PIXI.Container {
         this.tileGrid = Array.from({ length: this.gridRows }, () => new Array(maxCols).fill(null));
 
         if (viewWidth > 0 && viewHeight > 0) {
+            const topBar = this.getHeaderDimensions();
+            const headerBottom = topBar && topBar.width > 0 && topBar.height > 0 ? 14 : top;
+            const maskTop = Math.min(top, headerBottom);
+            const bottomBar = this.getFooterDimensions();
+            const footerTop =
+                bottomBar && bottomBar.width > 0 && bottomBar.height > 0 ? blockSize * bottomBar.y : top + viewHeight;
+            const maskHeight = Math.max(0, Math.min(top + viewHeight, footerTop) - maskTop);
             const mask = new PIXI.Graphics();
             if (typeof mask.beginFill === 'function') {
                 mask.beginFill(0xffffff);
-                mask.drawRect(left, top, viewWidth, viewHeight);
+                mask.drawRect(left, maskTop, viewWidth, maskHeight);
                 mask.endFill();
                 this.addChild(mask);
                 this.worldContainer.mask = mask;
@@ -217,7 +224,9 @@ export default class BaseLevel extends PIXI.Container {
         const tile = this.getTileAtWorldPos(worldX, worldY);
         if (!tile) return 0;
         if (tile.collidable) return 1;
-        if (tile.harmful) return 2;
+        if (tile.harmful) {
+            return this.model && this.model.isInvincible() ? 1 : 2;
+        }
         return 0;
     }
 
@@ -249,19 +258,19 @@ export default class BaseLevel extends PIXI.Container {
         }
         if (block.blockName === 'trophy') {
             this.hasTrophy = true;
-            if (this.header && typeof this.header.setTrophyCollected === 'function') {
+            if (this.header) {
                 this.header.setTrophyCollected(true);
             }
             if (this.sound) this.sound.playTrophy();
         } else if (block.blockName === 'gun') {
-            if (this.model && typeof this.model.setHasGun === 'function') {
+            if (this.model) {
                 this.model.setHasGun(true);
             }
             if (this.sound) this.sound.playGotSomething();
         } else if (block.blockName === 'jetpack') {
             if (this.model) {
-                if (typeof this.model.setHasJetpack === 'function') this.model.setHasJetpack(true);
-                if (typeof this.model.setJetpackFuel === 'function') this.model.setJetpackFuel(100);
+                this.model.setHasJetpack(true);
+                this.model.setJetpackFuel(100);
             }
             if (this.sound) this.sound.playGotSomething();
         } else if (this.sound && block.points) {
@@ -286,7 +295,7 @@ export default class BaseLevel extends PIXI.Container {
 
     checkHarmfulInteraction(daveBox) {
         if (this.isTransitioning || !this.harmfulBlocks.length) return false;
-        if (this.model && typeof this.model.isInvincible === 'function' && this.model.isInvincible()) {
+        if (this.model && this.model.isInvincible()) {
             return false;
         }
 
@@ -304,11 +313,19 @@ export default class BaseLevel extends PIXI.Container {
         this.isTransitioning = true;
 
         const finalScore = this.model.getScore();
+        const rawLevel = this.model.getLevel();
+        const finalLevel = typeof rawLevel === 'number' ? rawLevel : 1;
+        const cheated = Boolean(this.model && this.model.hasCheated());
         const remainingLives = this.model.loseLifeFromCookie();
         if (remainingLives <= 0) {
             this.model.resetProgress();
-            if (this.levelManager && typeof this.levelManager.showMainScreen === 'function') {
-                this.levelManager.showMainScreen({ gameOver: true, score: finalScore });
+            if (this.levelManager) {
+                this.levelManager.showMainScreen({
+                    gameOver: true,
+                    score: finalScore,
+                    level: finalLevel,
+                    cheated,
+                });
             }
             return;
         }
@@ -401,10 +418,8 @@ export default class BaseLevel extends PIXI.Container {
 
         this.warped = true;
         this.isTransitioning = true;
-        if (this.levelManager && typeof this.levelManager.enterWarpZone === 'function') {
+        if (this.levelManager) {
             this.levelManager.enterWarpZone(warp);
-        } else if (this.levelManager) {
-            this.levelManager.loadLevel(warp.targetLevel, { warpSpawn: warp });
         }
         return true;
     }
@@ -439,7 +454,7 @@ export default class BaseLevel extends PIXI.Container {
         if (input.shootJustPressed && this.model.getHasGun() && !dave.isClimbing) {
             const hasPlayerBullet = this.bullets.some(b => b.owner === 'player' && b.active);
             if (!hasPlayerBullet) {
-                const bx = dave.facing >= 0 ? dave.x + 16 : dave.x - 20;
+                const bx = dave.facing >= 0 ? dave.x + 16 : dave.x - 12;
                 const by = dave.y + 7;
                 const bullet = new Bullet(this.resources, bx, by, dave.facing, 'player', 'player');
                 this.bullets.push(bullet);
@@ -462,13 +477,15 @@ export default class BaseLevel extends PIXI.Container {
                 this.worldContainer.addChild(mBullet);
             });
 
-            if (!this.model.isInvincible() && monster.isOnScreen(viewMinX, viewMaxX)) {
+            if (monster.isOnScreen(viewMinX, viewMaxX)) {
                 if (Utils.rectsOverlap(daveBox, monster.getHitbox())) {
                     monster.alive = false;
                     monster.visible = false;
                     this.spawnExplosion(monster.x, monster.y);
-                    this.triggerDaveDeath();
-                    return;
+                    if (!this.model.isInvincible()) {
+                        this.triggerDaveDeath();
+                        return;
+                    }
                 }
             }
         }
@@ -490,11 +507,13 @@ export default class BaseLevel extends PIXI.Container {
                         break;
                     }
                 }
-            } else if (bullet.active && bullet.owner === 'monster' && !this.model.isInvincible()) {
+            } else if (bullet.active && bullet.owner === 'monster') {
                 if (Utils.rectsOverlap(bullet.getHitbox(), daveBox)) {
                     bullet.active = false;
-                    this.triggerDaveDeath();
-                    return;
+                    if (!this.model.isInvincible()) {
+                        this.triggerDaveDeath();
+                        return;
+                    }
                 }
             }
 

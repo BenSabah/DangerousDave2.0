@@ -19,6 +19,7 @@ export default class MyModel {
         this.infiniteJetpack = saved.infiniteJetpack;
         this.jetpackFuel = saved.jetpackFuel;
         this.debugMode = saved.debugMode;
+        this.invincible = saved.invincible;
         this.cheated = saved.cheated;
         this.soundEnabled = settings.soundEnabled;
         this.shootKey = settings.shootKey;
@@ -26,7 +27,6 @@ export default class MyModel {
         this.colorScheme = settings.colorScheme || COLOR_SCHEMES[0];
         this.colorSchemeTarget = null;
         setDebugMode(this.debugMode);
-        this.invincible = false;
         this.paused = false;
         this.scoreListeners = [];
         this.livesListeners = [];
@@ -47,6 +47,7 @@ export default class MyModel {
             score: this.score,
             lives: this.lives,
             debugMode: this.debugMode,
+            invincible: this.invincible,
             cheated: this.cheated,
         });
     }
@@ -134,6 +135,7 @@ export default class MyModel {
         this.infiniteJetpack = saved.infiniteJetpack;
         this.jetpackFuel = saved.jetpackFuel;
         this.debugMode = saved.debugMode;
+        this.invincible = saved.invincible;
         this.cheated = saved.cheated;
         setDebugMode(this.debugMode);
         this.setScore(saved.score);
@@ -297,7 +299,7 @@ export default class MyModel {
         this.debugMode = DEFAULT_GAME_DATA.debugMode;
         this.cheated = DEFAULT_GAME_DATA.cheated;
         setDebugMode(this.debugMode);
-        this.invincible = false;
+        this.invincible = DEFAULT_GAME_DATA.invincible;
         this.setHasGun(false);
         this.setHasJetpack(false);
         this.setJetpackFuel(0);
