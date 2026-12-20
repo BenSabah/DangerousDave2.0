@@ -89,6 +89,8 @@ export default class DaveSprite extends PIXI.Container {
         this.isClimbing = false;
         this.jetpackActive = false;
         this.groundInitialized = false;
+        this.waitingToStart = true;
+        this.spawnBlinkTimer = 0;
 
         this.tickAccumulator = 0;
         this.actionTimer = 0;
@@ -126,11 +128,14 @@ export default class DaveSprite extends PIXI.Container {
     }
 
     getInteractionBox() {
+        // Matches Davboy.EXE 0x3e05..0x3e6a: checks the 2x2 tile grid cells starting at (floor(x/16), floor(y/16)).
+        const gridX = Math.floor(this.x / blockSize) * blockSize;
+        const gridY = Math.floor(this.y / blockSize) * blockSize;
         return {
-            x: this.x + 1,
-            y: this.y,
-            width: 13,
-            height: SPRITE_HEIGHT - 1,
+            x: gridX + 1,
+            y: gridY + 1,
+            width: blockSize * 2 - 2,
+            height: blockSize * 2 - 2,
         };
     }
 
@@ -234,6 +239,25 @@ export default class DaveSprite extends PIXI.Container {
         const sound = level && level.sound ? level.sound : null;
         const allowWarpTopExit = this.canExitTopForWarp(level);
         this.syncInitialGroundState(level, allowWarpTopExit);
+
+        if (this.waitingToStart) {
+            const hasPlayerInput = Boolean(
+                input.left || input.right || input.up || input.down ||
+                input.jumpPressed || input.shootJustPressed || input.jetpackJustPressed
+            );
+            if (!hasPlayerInput) {
+                this.dave.visible = Math.floor(this.spawnBlinkTimer / 10) % 2 === 1;
+                this.spawnBlinkTimer += totalDelta;
+                this.poseState = 'stand';
+                this.applyPose();
+                return;
+            }
+            this.waitingToStart = false;
+            this.dave.visible = true;
+            if (!this.onGround && this.isFalling && sound && !sound.isPlaying()) {
+                sound.playFalling();
+            }
+        }
 
         if (input.jetpackJustPressed && this.model && this.model.getHasJetpack() && this.model.getJetpackFuel() > 0) {
             this.jetpackActive = !this.jetpackActive;
@@ -856,6 +880,9 @@ export default class DaveSprite extends PIXI.Container {
         if (!level || !level.getWarpConfig()) {
             return false;
         }
+        if (level.model && level.model.hasUsedWarp(level.model.getLevel())) {
+            return false;
+        }
         const scrollCol = level.scrollCol || 0;
         const maxScroll = level.maxScrollCol || 0;
         const screenX = this.x - scrollCol * blockSize;
@@ -873,6 +900,7 @@ export default class DaveSprite extends PIXI.Container {
         this.isFalling = false;
         this.isClimbing = false;
         this.jetpackActive = false;
+        this.waitingToStart = false;
         this.dave.visible = false;
     }
 
