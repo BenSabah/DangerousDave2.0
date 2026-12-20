@@ -17,13 +17,10 @@ export default class Bullet extends PIXI.Container {
         this.active = true;
         const isMonster = this.owner === 'monster';
         const animKey = isMonster ? 'enemy_bullet' : 'missle';
-        this.bulletWidth = isMonster ? 12 : 20;
+        this.bulletWidth = isMonster ? 20 : 12;
 
         const images = resources && resources.images ? resources.images : {};
         if (isMonster) {
-            const tex = images.enemy_bullet && images.enemy_bullet.texture ? images.enemy_bullet.texture : PIXI.Texture.EMPTY;
-            this.sprite = new PIXI.Sprite(tex);
-        } else {
             const sheet = images[animKey] && images[animKey].spritesheet;
             const frames =
                 sheet && sheet.animations && sheet.animations[animKey] && sheet.animations[animKey].length
@@ -33,18 +30,21 @@ export default class Bullet extends PIXI.Container {
             this.sprite = new PIXI.AnimatedSprite(frames);
             this.sprite.animationSpeed = 0.25;
             this.sprite.play();
+        } else {
+            const tex = images.missle && images.missle.texture ? images.missle.texture : PIXI.Texture.EMPTY;
+            this.sprite = new PIXI.Sprite(tex);
         }
         this.sprite.anchor.set(0.5, 0);
         this.sprite.position.set(this.bulletWidth * 0.5, 0);
-        this.sprite.scale.x = isMonster ? -this.direction : this.direction;
+        this.sprite.scale.x = this.direction;
         this.addChild(this.sprite);
     }
 
     getHitbox() {
         return {
-            x: this.x + (this.owner === 'monster' ? 1 : 2),
+            x: this.x + (this.owner === 'monster' ? 2 : 1),
             y: this.y,
-            width: this.owner === 'monster' ? 10 : 16,
+            width: this.owner === 'monster' ? 16 : 10,
             height: 3,
         };
     }

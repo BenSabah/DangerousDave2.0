@@ -70,7 +70,7 @@ export default class Monster extends PIXI.Container {
             this.fireTimer = this.fireCooldown * 3;
             const myCenterX = this.x + this.monsterWidth * 0.5;
             const dir = daveCenterX < myCenterX ? -1 : 1;
-            const spawnX = dir < 0 ? this.x - 12 : this.x + this.monsterWidth;
+            const spawnX = dir < 0 ? this.x - 20 : this.x + this.monsterWidth;
             const spawnY = this.y + Math.floor(this.monsterHeight * 0.5) - 2;
             onShoot(this.slotIndex, spawnX, spawnY, dir);
         }
