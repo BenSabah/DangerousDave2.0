@@ -49,7 +49,7 @@ export default class Bullet extends PIXI.Container {
         };
     }
 
-    update(dt, collidables, viewMinX, viewMaxX) {
+    update(dt, collidablesOrLevel, viewMinX, viewMaxX) {
         if (!this.active) return;
 
         this.x += this.direction * BULLET_SPEED * dt;
@@ -59,6 +59,19 @@ export default class Bullet extends PIXI.Container {
         }
 
         const box = this.getHitbox();
+        if (collidablesOrLevel && typeof collidablesOrLevel.getTilesInBox === 'function') {
+            const nearby = collidablesOrLevel.getTilesInBox(box);
+            for (let i = 0; i < nearby.length; i++) {
+                const tile = nearby[i];
+                if (tile.collidable && Utils.rectsOverlap(box, tile.getHitbox())) {
+                    this.active = false;
+                    return;
+                }
+            }
+            return;
+        }
+
+        const collidables = collidablesOrLevel || [];
         for (let i = 0; i < collidables.length; i++) {
             if (Utils.rectsOverlap(box, collidables[i].getHitbox())) {
                 this.active = false;

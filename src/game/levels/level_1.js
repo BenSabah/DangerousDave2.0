@@ -1,21 +1,13 @@
-import BaseLevel from './BaseLevel';
+import StandardLevel from './StandardLevel';
 import { BLOCKS, LEVELS } from '../Constants';
 
 const { BALL_PURPLE, BLANK, CROWN, DIAMOND_BLUE, DIAMOND_RED, DIRT, DOOR, FIRE, GRABBERS, PIPE, PURPLE_SCAFFOLD, REDBRICK, RING, STICK, TREE_TRUNK, TROPHY, WATER } = BLOCKS;
 const { LEVEL_2, LEVEL_10 } = LEVELS;
 
-export default class Level1 extends BaseLevel {
+export default class Level1 extends StandardLevel {
     constructor(resources, model, levelManager = null, options = {}) {
         super(resources, model, levelManager, options);
         this.name = 'level_1';
-    }
-
-    getHeaderDimensions() {
-        return { x: 0, y: 0, width: 20, height: 1 };
-    }
-
-    getGameScreenDimensions() {
-        return { x: 0, y: 1, width: 20, height: 10 };
     }
 
     getDaveInitPosition() {

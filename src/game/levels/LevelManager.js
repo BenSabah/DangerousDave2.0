@@ -75,14 +75,7 @@ export default class LevelManager {
         const LevelClass = levelModule.default;
 
         this.clearScreens();
-
-        const previousLevel = this.model.getCurrentLevel();
-        if (previousLevel) {
-            this.appContainer.removeChild(previousLevel);
-            if (typeof previousLevel.destroy === 'function') {
-                previousLevel.destroy({ children: true });
-            }
-        }
+        this.clearCurrentLevel();
 
         const warpSpawn = options && options.warpSpawn ? options.warpSpawn : null;
         this.model.setWarpSpawn(warpSpawn);
@@ -201,19 +194,5 @@ export default class LevelManager {
     startFromMainScreen() {
         this.clearMainScreen();
         return this.loadLevel(this.getInitialLevelId());
-    }
-
-    async nextLevel() {
-        const current = this.model.getLevel();
-        const next = typeof current === 'number' ? current + 1 : 1;
-
-        try {
-            return await this.loadLevel(next);
-        } catch (err) {
-            if (next !== 1) {
-                return this.loadLevel(1);
-            }
-            throw err;
-        }
     }
 }

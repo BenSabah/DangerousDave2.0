@@ -213,8 +213,29 @@ export default class BaseLevel extends PIXI.Container {
         return this.tileGrid[row][col] || null;
     }
 
-    getCollisionTypeAt(worldX, worldY, allowWarpTopExit = false) {
-        void allowWarpTopExit;
+    getTilesInBox(box) {
+        const bounds = Utils.getOverlappingGridBounds(
+            box,
+            blockSize,
+            this.gridOriginX,
+            this.gridOriginY,
+            this.gridRows,
+            this.gridCols
+        );
+        if (!bounds) return [];
+
+        const tiles = [];
+        for (let r = bounds.minRow; r <= bounds.maxRow; r++) {
+            const row = this.tileGrid[r];
+            for (let c = bounds.minCol; c <= bounds.maxCol; c++) {
+                const tile = row[c];
+                if (tile) tiles.push(tile);
+            }
+        }
+        return tiles;
+    }
+
+    getCollisionTypeAt(worldX, worldY) {
         if (worldX < this.gameBounds.left || worldX >= this.gameBounds.right) {
             return 1;
         }
@@ -254,10 +275,19 @@ export default class BaseLevel extends PIXI.Container {
         if (index === -1) return;
 
         this.collectableBlocks.splice(index, 1);
-        this.worldContainer.removeChild(block);
-        if (typeof block.destroy === 'function') {
-            block.destroy({ children: true });
+        const loc = block.mapLocation;
+        const gridRow = loc ? loc.y - Math.floor(this.gridOriginY / blockSize) : -1;
+        const gridCol = loc ? loc.x - Math.floor(this.gridOriginX / blockSize) : -1;
+        if (
+            gridRow >= 0 &&
+            gridRow < this.gridRows &&
+            gridCol >= 0 &&
+            gridCol < this.gridCols &&
+            this.tileGrid[gridRow][gridCol] === block
+        ) {
+            this.tileGrid[gridRow][gridCol] = null;
         }
+        Utils.destroyChild(this.worldContainer, block);
         if (block.blockName === 'trophy') {
             this.hasTrophy = true;
             if (this.header) {
@@ -284,9 +314,10 @@ export default class BaseLevel extends PIXI.Container {
     checkPortalInteraction(daveBox) {
         if (this.isTransitioning || !this.portalBlocks.length) return false;
 
-        for (let i = 0; i < this.portalBlocks.length; i++) {
-            const portal = this.portalBlocks[i];
-            if (!portal.canActivate(this)) continue;
+        const candidates = this.tileGrid.length ? this.getTilesInBox(daveBox) : this.portalBlocks;
+        for (let i = 0; i < candidates.length; i++) {
+            const portal = candidates[i];
+            if (!portal.portal || !portal.canActivate(this)) continue;
             if (!Utils.rectsOverlap(daveBox, portal.getHitbox())) continue;
 
             return portal.activate(this);
@@ -301,8 +332,10 @@ export default class BaseLevel extends PIXI.Container {
             return false;
         }
 
-        for (let i = 0; i < this.harmfulBlocks.length; i++) {
-            if (Utils.rectsOverlap(daveBox, this.harmfulBlocks[i].getHitbox())) {
+        const candidates = this.tileGrid.length ? this.getTilesInBox(daveBox) : this.harmfulBlocks;
+        for (let i = 0; i < candidates.length; i++) {
+            const tile = candidates[i];
+            if (tile.harmful && Utils.rectsOverlap(daveBox, tile.getHitbox())) {
                 return true;
             }
         }
@@ -449,8 +482,7 @@ export default class BaseLevel extends PIXI.Container {
             const ex = this.explosions[i];
             ex.update(dt);
             if (ex.finished) {
-                this.worldContainer.removeChild(ex);
-                if (typeof ex.destroy === 'function') ex.destroy({ children: true });
+                Utils.destroyChild(this.worldContainer, ex);
                 this.explosions.splice(i, 1);
             }
         }
@@ -508,7 +540,7 @@ export default class BaseLevel extends PIXI.Container {
 
         for (let i = this.bullets.length - 1; i >= 0; i--) {
             const bullet = this.bullets[i];
-            bullet.update(dt, this.collidableBlocks, viewMinX, viewMaxX);
+            bullet.update(dt, this, viewMinX, viewMaxX);
 
             if (bullet.active && bullet.owner === 'player') {
                 const bBox = bullet.getHitbox();
@@ -534,8 +566,7 @@ export default class BaseLevel extends PIXI.Container {
             }
 
             if (!bullet.active) {
-                this.worldContainer.removeChild(bullet);
-                if (typeof bullet.destroy === 'function') bullet.destroy({ children: true });
+                Utils.destroyChild(this.worldContainer, bullet);
                 this.bullets.splice(i, 1);
             }
         }
