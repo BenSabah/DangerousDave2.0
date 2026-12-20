@@ -158,7 +158,9 @@ export default class LevelManager {
 
     showLastScreen() {
         const finalScore = this.model.getScore();
-        GameStorage.recordHighScore(finalScore, 10);
+        const cheated = typeof this.model.hasCheated === 'function' && this.model.hasCheated();
+        const playerName = cheated ? 'DAVE*-CHEATED' : 'DAVE';
+        GameStorage.recordHighScore(finalScore, 10, playerName);
         this.clearCurrentLevel();
         this.clearScreens();
 

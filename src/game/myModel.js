@@ -1,4 +1,5 @@
-import GameStorage, { DEFAULT_GAME_DATA } from './GameStorage';
+import * as PIXI from 'pixi.js';
+import GameStorage, { COLOR_SCHEMES, DEFAULT_GAME_DATA } from './GameStorage';
 import { setDebugMode } from './Constants';
 
 export default class MyModel {
@@ -15,11 +16,15 @@ export default class MyModel {
         this.lives = saved.lives;
         this.hasGun = saved.hasGun;
         this.hasJetpack = saved.hasJetpack;
+        this.infiniteJetpack = saved.infiniteJetpack;
         this.jetpackFuel = saved.jetpackFuel;
         this.debugMode = saved.debugMode;
+        this.cheated = saved.cheated;
         this.soundEnabled = settings.soundEnabled;
         this.shootKey = settings.shootKey;
         this.jetpackKey = settings.jetpackKey;
+        this.colorScheme = settings.colorScheme || COLOR_SCHEMES[0];
+        this.colorSchemeTarget = null;
         setDebugMode(this.debugMode);
         this.invincible = false;
         this.paused = false;
@@ -27,6 +32,8 @@ export default class MyModel {
         this.livesListeners = [];
         this.gunListeners = [];
         this.jetpackListeners = [];
+        this.soundListeners = [];
+        this.extraLifeListeners = [];
         this.nextExtraLifeScore = Math.floor(this.score / 20000 + 1) * 20000;
     }
 
@@ -35,10 +42,12 @@ export default class MyModel {
             level: this.savedLevel,
             hasGun: this.hasGun,
             hasJetpack: this.hasJetpack,
+            infiniteJetpack: this.infiniteJetpack,
             jetpackFuel: this.jetpackFuel,
             score: this.score,
             lives: this.lives,
             debugMode: this.debugMode,
+            cheated: this.cheated,
         });
     }
 
@@ -93,6 +102,7 @@ export default class MyModel {
             this.nextExtraLifeScore += 20000;
             if (this.lives < 3) {
                 this.setLives(this.lives + 1);
+                this.extraLifeListeners.forEach(listener => listener(this.lives));
             }
         }
         this.scoreListeners.forEach(listener => listener(this.score));
@@ -121,8 +131,10 @@ export default class MyModel {
         this.savedLevel = saved.level;
         this.hasGun = saved.hasGun;
         this.hasJetpack = saved.hasJetpack;
+        this.infiniteJetpack = saved.infiniteJetpack;
         this.jetpackFuel = saved.jetpackFuel;
         this.debugMode = saved.debugMode;
+        this.cheated = saved.cheated;
         setDebugMode(this.debugMode);
         this.setScore(saved.score);
 
@@ -159,6 +171,25 @@ export default class MyModel {
         this.jetpackListeners.forEach(listener => listener(this.hasJetpack, Math.floor(this.jetpackFuel)));
     }
 
+    isInfiniteJetpack() {
+        return Boolean(this.infiniteJetpack);
+    }
+
+    setInfiniteJetpack(enabled) {
+        this.infiniteJetpack = Boolean(enabled);
+        if (this.infiniteJetpack && this.hasJetpack) {
+            this.setJetpackFuel(100);
+        }
+    }
+
+    hasCheated() {
+        return Boolean(this.cheated);
+    }
+
+    setCheated(cheated) {
+        this.cheated = Boolean(cheated);
+    }
+
     isInvincible() {
         return this.invincible;
     }
@@ -186,6 +217,7 @@ export default class MyModel {
 
     setSoundEnabled(enabled) {
         this.soundEnabled = Boolean(enabled);
+        this.soundListeners.forEach(listener => listener(this.soundEnabled));
         this.saveSettings();
     }
 
@@ -211,11 +243,47 @@ export default class MyModel {
         }
     }
 
+    getColorScheme() {
+        return this.colorScheme;
+    }
+
+    setColorSchemeTarget(target) {
+        this.colorSchemeTarget = target;
+        this.applyColorScheme(this.colorScheme);
+    }
+
+    applyColorScheme(scheme) {
+        const normalized = GameStorage.normalizeColorScheme(scheme);
+        this.colorScheme = normalized;
+        if (!this.colorSchemeTarget) return;
+
+        if (normalized === 'regular') {
+            this.colorSchemeTarget.filters = null;
+            return;
+        }
+        if (typeof PIXI === 'undefined' || !PIXI.filters || typeof PIXI.filters.ColorMatrixFilter !== 'function') {
+            return;
+        }
+        const filter = new PIXI.filters.ColorMatrixFilter();
+        if (normalized === 'grey-scale') {
+            filter.desaturate();
+        } else if (normalized === 'high-contrast') {
+            filter.contrast(0.75, false);
+        }
+        this.colorSchemeTarget.filters = [filter];
+    }
+
+    setColorScheme(scheme) {
+        this.applyColorScheme(scheme);
+        this.saveSettings();
+    }
+
     saveSettings() {
         GameStorage.saveSettings({
             soundEnabled: this.soundEnabled,
             shootKey: this.shootKey,
             jetpackKey: this.jetpackKey,
+            colorScheme: this.colorScheme,
         });
     }
 
@@ -224,8 +292,10 @@ export default class MyModel {
         this.savedLevel = DEFAULT_GAME_DATA.level;
         this.hasGun = DEFAULT_GAME_DATA.hasGun;
         this.hasJetpack = DEFAULT_GAME_DATA.hasJetpack;
+        this.infiniteJetpack = DEFAULT_GAME_DATA.infiniteJetpack;
         this.jetpackFuel = DEFAULT_GAME_DATA.jetpackFuel;
         this.debugMode = DEFAULT_GAME_DATA.debugMode;
+        this.cheated = DEFAULT_GAME_DATA.cheated;
         setDebugMode(this.debugMode);
         this.invincible = false;
         this.setHasGun(false);
@@ -268,6 +338,22 @@ export default class MyModel {
             if (index !== -1) {
                 this.livesListeners.splice(index, 1);
             }
+        };
+    }
+
+    onSoundChange(listener) {
+        this.soundListeners.push(listener);
+        return () => {
+            const index = this.soundListeners.indexOf(listener);
+            if (index !== -1) this.soundListeners.splice(index, 1);
+        };
+    }
+
+    onExtraLife(listener) {
+        this.extraLifeListeners.push(listener);
+        return () => {
+            const index = this.extraLifeListeners.indexOf(listener);
+            if (index !== -1) this.extraLifeListeners.splice(index, 1);
         };
     }
 }

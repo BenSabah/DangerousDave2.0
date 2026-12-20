@@ -11,20 +11,25 @@ export const DEFAULT_HIGH_SCORES = [
     { name: 'JOHN', score: 1000, level: 1 },
 ];
 
+export const COLOR_SCHEMES = ['regular', 'grey-scale', 'high-contrast'];
+
 export const DEFAULT_SETTINGS = {
     soundEnabled: true,
     shootKey: 'ControlLeft',
     jetpackKey: 'AltLeft',
+    colorScheme: 'regular',
 };
 
 export const DEFAULT_GAME_DATA = {
     level: 1,
     hasGun: false,
     hasJetpack: false,
+    infiniteJetpack: false,
     jetpackFuel: 0,
     score: 0,
     lives: 3,
     debugMode: false,
+    cheated: false,
 };
 
 export default class GameStorage {
@@ -40,7 +45,9 @@ export default class GameStorage {
 
         const hasGun = Boolean(raw.hasGun);
         const hasJetpack = Boolean(raw.hasJetpack);
+        const infiniteJetpack = Boolean(raw.infiniteJetpack);
         const debugMode = Boolean(raw.debugMode);
+        const cheated = Boolean(raw.cheated);
 
         const parsedFuel = Number(raw.jetpackFuel);
         const jetpackFuel =
@@ -54,10 +61,12 @@ export default class GameStorage {
             level,
             hasGun,
             hasJetpack,
+            infiniteJetpack,
             jetpackFuel,
             score,
             lives,
             debugMode,
+            cheated,
         };
     }
 
@@ -126,6 +135,16 @@ export default class GameStorage {
         )}; path=/; max-age=${COOKIE_MAX_AGE_SECONDS}; SameSite=Lax`;
     }
 
+    static sanitizeHighScoreName(rawName = 'DAVE') {
+        const upper = String(rawName || 'DAVE').trim().toUpperCase() || 'DAVE';
+        const suffix = '*-CHEATED';
+        if (upper.endsWith(suffix)) {
+            const base = (upper.slice(0, -suffix.length) || 'DAVE').slice(0, 4);
+            return `${base}${suffix}`;
+        }
+        return upper.slice(0, 4);
+    }
+
     static loadHighScores() {
         const parsed = GameStorage.readJsonCookie(HIGH_SCORES_COOKIE);
         if (!Array.isArray(parsed) || parsed.length === 0) {
@@ -135,7 +154,7 @@ export default class GameStorage {
             .filter(item => item && typeof item.score === 'number')
             .slice(0, 5)
             .map(item => ({
-                name: String(item.name || 'DAVE').toUpperCase().slice(0, 4),
+                name: GameStorage.sanitizeHighScoreName(item.name),
                 score: Math.max(0, Math.floor(item.score)),
                 level: Math.max(1, Math.floor(item.level || 1)),
             }));
@@ -146,7 +165,7 @@ export default class GameStorage {
         if (numericScore <= 0) return GameStorage.loadHighScores();
         const scores = GameStorage.loadHighScores();
         scores.push({
-            name: String(name || 'DAVE').toUpperCase().slice(0, 4),
+            name: GameStorage.sanitizeHighScoreName(name),
             score: numericScore,
             level: Math.max(1, Math.floor(typeof level === 'number' ? level : 1)),
         });
@@ -154,6 +173,10 @@ export default class GameStorage {
         const top5 = scores.slice(0, 5);
         GameStorage.writeJsonCookie(HIGH_SCORES_COOKIE, top5);
         return top5;
+    }
+
+    static normalizeColorScheme(scheme) {
+        return COLOR_SCHEMES.includes(scheme) ? scheme : DEFAULT_SETTINGS.colorScheme;
     }
 
     static loadSettings() {
@@ -166,6 +189,7 @@ export default class GameStorage {
             shootKey: typeof parsed.shootKey === 'string' && parsed.shootKey ? parsed.shootKey : DEFAULT_SETTINGS.shootKey,
             jetpackKey:
                 typeof parsed.jetpackKey === 'string' && parsed.jetpackKey ? parsed.jetpackKey : DEFAULT_SETTINGS.jetpackKey,
+            colorScheme: GameStorage.normalizeColorScheme(parsed.colorScheme),
         };
     }
 
@@ -174,6 +198,7 @@ export default class GameStorage {
             soundEnabled: settings.soundEnabled !== false,
             shootKey: settings.shootKey || DEFAULT_SETTINGS.shootKey,
             jetpackKey: settings.jetpackKey || DEFAULT_SETTINGS.jetpackKey,
+            colorScheme: GameStorage.normalizeColorScheme(settings.colorScheme),
         });
     }
 }

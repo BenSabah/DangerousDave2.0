@@ -3,12 +3,12 @@ import AssetsLoader from '../loaders/AssetsLoader';
 import { Resources } from '../config/resources';
 import { isDebugMode } from '../game/Constants';
 import LevelManager from '../game/levels/LevelManager';
-import CheatMenu from '../game/CheatMenu';
+import CheatScreen from '../game/CheatScreen';
 import FunctionKeyController from '../game/ui/FunctionKeyController';
 
 export default class Initializer {
     constructor(appContainer, app, model) {
-        this.cheatMenu = null;
+        this.cheatScreen = null;
         this.functionKeys = null;
         this.onBeforeUnload = () => this.destroy();
 
@@ -20,9 +20,12 @@ export default class Initializer {
             appContainer.interactive = true;
             appContainer.sortableChildren = true;
             app.stage.addChild(appContainer);
+            if (model && typeof model.setColorSchemeTarget === 'function') {
+                model.setColorSchemeTarget(appContainer);
+            }
             const levelManager = new LevelManager(appContainer, Resources, model);
-            this.cheatMenu = new CheatMenu(model, levelManager);
-            this.functionKeys = new FunctionKeyController(appContainer, Resources, model, levelManager, this.cheatMenu);
+            this.cheatScreen = new CheatScreen(model, levelManager, appContainer, Resources);
+            this.functionKeys = new FunctionKeyController(appContainer, Resources, model, levelManager, this.cheatScreen);
             if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
                 window.addEventListener('beforeunload', this.onBeforeUnload);
             }
@@ -42,9 +45,9 @@ export default class Initializer {
             this.functionKeys.destroy();
             this.functionKeys = null;
         }
-        if (this.cheatMenu) {
-            this.cheatMenu.destroy();
-            this.cheatMenu = null;
+        if (this.cheatScreen) {
+            this.cheatScreen.destroy();
+            this.cheatScreen = null;
         }
     }
 }
