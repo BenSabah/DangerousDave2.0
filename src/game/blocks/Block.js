@@ -62,11 +62,25 @@ export default class Block extends PIXI.Container {
         }
 
         this.addChild(this.blockSprite);
+        this.debugGraphic = null;
+        this.syncDebugVisual(isDebugMode());
+    }
 
-        if (isDebugMode()) {
+    syncDebugVisual(enabled = isDebugMode()) {
+        if (this.debugGraphic) {
+            if (this.debugGraphic.parent) {
+                this.debugGraphic.parent.removeChild(this.debugGraphic);
+            }
+            if (typeof this.debugGraphic.destroy === 'function') {
+                this.debugGraphic.destroy();
+            }
+            this.debugGraphic = null;
+        }
+        if (enabled) {
             const graphics = new PIXI.Graphics();
             graphics.lineStyle(1, 0x00ff00);
             graphics.drawRect(0, 0, this.blockWidth, this.blockHeight);
+            this.debugGraphic = graphics;
             this.addChild(graphics);
         }
     }

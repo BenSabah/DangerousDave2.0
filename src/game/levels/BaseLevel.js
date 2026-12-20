@@ -37,10 +37,16 @@ export default class BaseLevel extends PIXI.Container {
         this.scrollCol = 0;
         this.maxScrollCol = 0;
         this.gameBounds = { left: 0, top: 0, right: 0, bottom: 0 };
+        this.tileGrid = [];
+        this.gridOriginX = 0;
+        this.gridOriginY = 0;
+        this.gridRows = 0;
+        this.gridCols = 0;
 
         this.worldContainer = new PIXI.Container();
         this.addChild(this.worldContainer);
         this.worldMask = null;
+        this.debugGraphics = [];
 
         this.fillScreenArea(this.getGameScreenDimensions(), this.getLevelMap());
         this.createMonsters();
@@ -93,6 +99,11 @@ export default class BaseLevel extends PIXI.Container {
         let right = left + blockSize * maxCols;
         let bottom = top + viewHeight;
         this.maxScrollCol = Math.max(0, maxCols - areaDimensions.width);
+        this.gridOriginX = left;
+        this.gridOriginY = top;
+        this.gridRows = Math.min(areaMap.length, areaDimensions.height);
+        this.gridCols = maxCols;
+        this.tileGrid = Array.from({ length: this.gridRows }, () => new Array(maxCols).fill(null));
 
         if (viewWidth > 0 && viewHeight > 0) {
             const mask = new PIXI.Graphics();
@@ -121,6 +132,9 @@ export default class BaseLevel extends PIXI.Container {
                 const blockData = Utils.getBlockData(blockEntry);
                 const symbol = this.createBlock(blockEntry, areaDimensions.x + x, areaDimensions.y + y, blockData);
                 this.worldContainer.addChild(symbol);
+                if (this.tileGrid[y]) {
+                    this.tileGrid[y][x] = symbol;
+                }
 
                 if (symbol.collidable) {
                     this.collidableBlocks.push(symbol);
@@ -180,6 +194,46 @@ export default class BaseLevel extends PIXI.Container {
         return this.climbableBlocks;
     }
 
+    getTileAtWorldPos(worldX, worldY) {
+        if (!this.tileGrid || !this.tileGrid.length) return null;
+        const col = Math.floor((worldX - this.gridOriginX) / blockSize);
+        const row = Math.floor((worldY - this.gridOriginY) / blockSize);
+        if (row < 0 || row >= this.gridRows || col < 0 || col >= this.gridCols) {
+            return null;
+        }
+        return this.tileGrid[row][col] || null;
+    }
+
+    getCollisionTypeAt(worldX, worldY, allowWarpTopExit = false) {
+        void allowWarpTopExit;
+        if (worldX < this.gameBounds.left || worldX >= this.gameBounds.right) {
+            return 1;
+        }
+        // Matches Davboy.EXE 0x2a70: y < top (16) and y >= bottom (176) return 0 so falling
+        // through floor holes wraps modulo 256 down through the top of the screen cleanly.
+        if (worldY < this.gameBounds.top || worldY >= this.gameBounds.bottom) {
+            return 0;
+        }
+        const tile = this.getTileAtWorldPos(worldX, worldY);
+        if (!tile) return 0;
+        if (tile.collidable) return 1;
+        if (tile.harmful) return 2;
+        return 0;
+    }
+
+    isClimbableAt(worldX, worldY) {
+        if (
+            worldX < this.gameBounds.left ||
+            worldX >= this.gameBounds.right ||
+            worldY < this.gameBounds.top ||
+            worldY >= this.gameBounds.bottom
+        ) {
+            return false;
+        }
+        const tile = this.getTileAtWorldPos(worldX, worldY);
+        return Boolean(tile && tile.climbable);
+    }
+
     getCollectableBlocks() {
         return this.collectableBlocks;
     }
@@ -203,13 +257,13 @@ export default class BaseLevel extends PIXI.Container {
             if (this.model && typeof this.model.setHasGun === 'function') {
                 this.model.setHasGun(true);
             }
-            if (this.sound) this.sound.playCollect();
+            if (this.sound) this.sound.playGotSomething();
         } else if (block.blockName === 'jetpack') {
             if (this.model) {
                 if (typeof this.model.setHasJetpack === 'function') this.model.setHasJetpack(true);
                 if (typeof this.model.setJetpackFuel === 'function') this.model.setJetpackFuel(100);
             }
-            if (this.sound) this.sound.playCollect();
+            if (this.sound) this.sound.playGotSomething();
         } else if (this.sound && block.points) {
             this.sound.playCollect();
         }
@@ -334,7 +388,7 @@ export default class BaseLevel extends PIXI.Container {
     }
 
     checkWarpZone(dave) {
-        if (!dave || this.isTransitioning || this.warped) return false;
+        if (!dave || dave.isFalling || this.isTransitioning || this.warped) return false;
         const warp = this.getWarpConfig();
         if (!warp) return false;
         const top = this.gameBounds ? this.gameBounds.top : blockSize;
@@ -481,6 +535,26 @@ export default class BaseLevel extends PIXI.Container {
             blockSize * dimensions.width,
             blockSize * dimensions.height
         );
+        this.debugGraphics.push(graphics);
         this.addChild(graphics);
+    }
+
+    syncDebugVisuals(enabled = isDebugMode()) {
+        while (this.debugGraphics.length) {
+            const g = this.debugGraphics.pop();
+            if (g.parent) g.parent.removeChild(g);
+            if (typeof g.destroy === 'function') g.destroy();
+        }
+        if (this.worldContainer && Array.isArray(this.worldContainer.children)) {
+            for (const child of this.worldContainer.children) {
+                if (child && typeof child.syncDebugVisual === 'function') {
+                    child.syncDebugVisual(enabled);
+                }
+            }
+        }
+        if (enabled) {
+            this.drawRect(this.getHeaderDimensions(), 0x0000ff, 2);
+            this.drawRect(this.getFooterDimensions(), 0x00ff00, 2);
+        }
     }
 }

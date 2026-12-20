@@ -22,6 +22,8 @@ new Initializer(appContainer, app, model);
 
 const Keyboard = require('pixi.js-keyboard');
 
+window.addEventListener('beforeunload', () => sound.destroy());
+
 window.addEventListener('blur', () => Keyboard.clear());
 window.addEventListener('keydown', event => {
     if (!model.isPaused() && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(event.code)) {
@@ -41,6 +43,7 @@ function play(delta) {
         : null;
 
     if (model.isPaused()) {
+        sound.stop();
         Keyboard.clear();
         return;
     }

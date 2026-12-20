@@ -26,6 +26,9 @@ export default class PortalBlock extends Block {
         if (!this.canActivate(level)) return false;
 
         level.isTransitioning = true;
+        if (level.sound && typeof level.sound.playNextLevel === 'function') {
+            level.sound.playNextLevel();
+        }
         if (level.model && this.points) {
             level.model.addScore(this.points);
         }

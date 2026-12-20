@@ -5,16 +5,27 @@ import { blockSize, isDebugMode } from './Constants';
 const SPRITE_WIDTH = 16;
 const SPRITE_HEIGHT = 16;
 
-const TARGET_FPS = 60;
-const WALK_BLOCKS_PER_SECOND = 3;
-const WALK_SPEED = (WALK_BLOCKS_PER_SECOND * blockSize) / TARGET_FPS;
-// Original Davboy.EXE runs 2px / 3 vsyncs on ground and 1px / vsync falling/airborne (1.5x walk).
-const FALL_SPEED = WALK_SPEED * 1.5;
-const AIR_LATERAL_SPEED = FALL_SPEED;
-// Original Davboy.EXE resets its 3-vsync ground action divider on landing before the next jump can fire.
-const JUMP_COOLDOWN_FRAMES = 3 / AIR_LATERAL_SPEED; // 3 Davboy VSyncs at 72Hz (~2.5 frames)
-const COLLISION_EPSILON = 1e-6;
-// Original Davboy.EXE jump velocity table (DS:0x00BA), stepped once every 2 vsyncs.
+const DAVBOY_TICKS_PER_60FPS_FRAME = 72 / 60; // 1.2 ticks/frame => ground 2px/3ticks = 3 blocks/sec, air 1px/tick = 4.5 blocks/sec
+// Davboy.EXE (0x3fda, 0x15a0): 60 bar segments, 1 segment depleted per 15 jetpack flight ticks
+const JETPACK_FUEL_PER_TICK = 100 / (60 * 15);
+const DEATH_BLINK_INTERVAL = 8;
+const DEATH_BLINK_TOGGLES = 8;
+const DEATH_DURATION_FRAMES = DEATH_BLINK_INTERVAL * DEATH_BLINK_TOGGLES;
+
+// Original Davboy.EXE input direction codes ([0x57e2])
+const DIR = {
+    UP: 0,
+    UP_RIGHT: 1,
+    RIGHT: 2,
+    DOWN_RIGHT: 3,
+    DOWN: 4,
+    DOWN_LEFT: 5,
+    LEFT: 6,
+    UP_LEFT: 7,
+    NONE: 8,
+};
+
+// Original Davboy.EXE jump vertical velocity table (DS:0x00BA), stepped every 2 Davboy ticks.
 const JUMP_CURVE = [
     -3,
     -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2,
@@ -24,28 +35,8 @@ const JUMP_CURVE = [
     2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
     3,
 ];
-const JUMP_APEX_START_INDEX = 19;
-const JUMP_CURVE_TICKS_PER_FRAME = AIR_LATERAL_SPEED / 2;
-const JUMP_BUFFER_FRAMES = 6;
-const WALK_ANIM_DISTANCE = 4;
-const CLIMB_SPEED = WALK_SPEED;
-const JETPACK_SPEED = 1.2;
-const JETPACK_FUEL_PER_FRAME = 100 / (60 * 30);
-const CLIMB_ANIM_DISTANCE = 4;
-const JETPACK_ANIM_INTERVAL = 4;
-const DEATH_BLINK_INTERVAL = 8;
-const DEATH_BLINK_TOGGLES = 8;
-const DEATH_DURATION_FRAMES = DEATH_BLINK_INTERVAL * DEATH_BLINK_TOGGLES;
 
-function evaluateJumpCurve(cursor) {
-    let sum = 0;
-    const limit = Math.min(cursor, JUMP_CURVE.length);
-    for (let i = 0; i < limit; i++) {
-        const fraction = Math.min(1, limit - i);
-        sum += JUMP_CURVE[i] * fraction;
-    }
-    return sum;
-}
+const ANIM_SEQ = [0, 1, 2, 1];
 
 export default class DaveSprite extends PIXI.Container {
     constructor(resources, model = null) {
@@ -80,31 +71,33 @@ export default class DaveSprite extends PIXI.Container {
             jetpack: jetpackFrames,
         };
 
+        // Used for entity/collectable/portal overlap checks (Davboy entity box is [0..13) x [0..16))
         this.hitbox = {
-            offsetX: 4,
+            offsetX: 2,
             offsetY: 1,
-            width: 8,
+            width: 11,
             height: SPRITE_HEIGHT - 1,
         };
 
         this.vx = 0;
         this.vy = 0;
         this.facing = 1;
-        this.hasMoved = false;
+        this.jetpackFacing = 1;
         this.onGround = false;
+        this.isFalling = false;
         this.isJumping = false;
         this.isClimbing = false;
         this.jetpackActive = false;
-        this.jumpStartY = 0;
-        this.jumpCurvePos = 0;
-        this.jumpBufferTimer = 0;
-        this.jumpCooldownTimer = 0;
-        this.walkDistance = 0;
-        this.walkFrameIndex = 0;
-        this.climbDistance = 0;
-        this.climbFrameCursor = 0;
-        this.jetpackAnimTimer = 0;
-        this.jetpackFrameIndex = 0;
+        this.groundInitialized = false;
+
+        this.tickAccumulator = 0;
+        this.actionTimer = 0;
+        this.animTimer = 2;
+        this.animFrameIndex = 0;
+        this.jumpCurveIndex = 0;
+        this.prevInputDir = DIR.NONE;
+        this.poseState = 'stand';
+
         this.isDying = false;
         this.deathTimer = 0;
         this.onDeathComplete = null;
@@ -113,6 +106,7 @@ export default class DaveSprite extends PIXI.Container {
         this.addChild(this.dave);
 
         this.drawFrame();
+        this.applyPose();
     }
 
     createDaveSprite() {
@@ -131,6 +125,140 @@ export default class DaveSprite extends PIXI.Container {
         };
     }
 
+    getInteractionBox() {
+        return {
+            x: this.x + 1,
+            y: this.y,
+            width: 13,
+            height: SPRITE_HEIGHT - 1,
+        };
+    }
+
+    getHarmfulBox() {
+        return {
+            x: this.x + 2,
+            y: this.y + 1,
+            width: 9,
+            height: SPRITE_HEIGHT - 2,
+        };
+    }
+
+    encodeInputDir(input) {
+        const up = Boolean(input.up || input.jumpPressed);
+        const down = Boolean(input.down);
+        const left = Boolean(input.left);
+        const right = Boolean(input.right);
+
+        if (up && !down) {
+            if (right && !left) return DIR.UP_RIGHT;
+            if (left && !right) return DIR.UP_LEFT;
+            return DIR.UP;
+        }
+        if (down && !up) {
+            if (right && !left) return DIR.DOWN_RIGHT;
+            if (left && !right) return DIR.DOWN_LEFT;
+            return DIR.DOWN;
+        }
+        if (right && !left) return DIR.RIGHT;
+        if (left && !right) return DIR.LEFT;
+        return DIR.NONE;
+    }
+
+    pointInBlock(worldX, worldY, block) {
+        const b = block.getHitbox();
+        return worldX >= b.x && worldX < b.x + b.width && worldY >= b.y && worldY < b.y + b.height;
+    }
+
+    probeCollision(level, dx, dy, allowWarpTopExit = false) {
+        const worldX = this.x + dx;
+        const worldY = this.y + dy;
+        if (!level) return 0;
+
+        if (typeof level.getCollisionTypeAt === 'function') {
+            return level.getCollisionTypeAt(worldX, worldY, allowWarpTopExit);
+        }
+
+        const bounds = typeof level.getGameBounds === 'function' ? level.getGameBounds() : null;
+        if (bounds) {
+            if (worldX < bounds.left || worldX >= bounds.right) return 1;
+            if (worldY < bounds.top || worldY >= bounds.bottom) return 0;
+        }
+
+        const collidables = typeof level.getCollidableBlocks === 'function' ? level.getCollidableBlocks() : [];
+        for (let i = 0; i < collidables.length; i++) {
+            if (this.pointInBlock(worldX, worldY, collidables[i])) return 1;
+        }
+        const harmfuls = Array.isArray(level.harmfulBlocks) ? level.harmfulBlocks : [];
+        for (let i = 0; i < harmfuls.length; i++) {
+            if (this.pointInBlock(worldX, worldY, harmfuls[i])) return 2;
+        }
+        return 0;
+    }
+
+    probeClimbable(level, dx, dy) {
+        const worldX = this.x + dx;
+        const worldY = this.y + dy;
+        if (!level) return false;
+
+        if (typeof level.isClimbableAt === 'function') {
+            return level.isClimbableAt(worldX, worldY);
+        }
+
+        const climbables = typeof level.getClimbableBlocks === 'function' ? level.getClimbableBlocks() : [];
+        for (let i = 0; i < climbables.length; i++) {
+            if (this.pointInBlock(worldX, worldY, climbables[i])) return true;
+        }
+        return false;
+    }
+
+    isInvincible() {
+        return Boolean(this.model && typeof this.model.isInvincible === 'function' && this.model.isInvincible());
+    }
+
+    syncInitialGroundState(level, allowWarpTopExit = false) {
+        if (this.groundInitialized) return;
+        this.groundInitialized = true;
+        if (this.isClimbing || this.isJumping || this.jetpackActive) return;
+        const solidLeft = this.probeCollision(level, 5, 16, allowWarpTopExit) === 1;
+        const solidRight = this.probeCollision(level, 8, 16, allowWarpTopExit) === 1;
+        if (solidLeft || solidRight) {
+            this.onGround = true;
+            this.isFalling = false;
+        } else {
+            this.onGround = false;
+            this.isFalling = true;
+        }
+        this.actionTimer = 0;
+    }
+
+    triggerHarmfulDeath(level, sound) {
+        if (this.isInvincible()) return false;
+        if (sound) sound.playOuch();
+        if (level && typeof level.spawnExplosion === 'function') {
+            level.spawnExplosion(this.x, this.y);
+        }
+        this.startDeathAnimation(() => {
+            if (level && typeof level.handleDaveDeath === 'function') {
+                level.handleDaveDeath();
+            }
+        });
+        return true;
+    }
+
+    advanceStepAnimation(limit = 4, timerReset = 2) {
+        this.animTimer -= 1;
+        if (this.animTimer <= 0) {
+            this.animTimer = timerReset;
+            this.animFrameIndex = (this.animFrameIndex + 1) % limit;
+        }
+    }
+
+    scrollIfNeeded(level) {
+        if (level && typeof level.updateCamera === 'function') {
+            level.updateCamera(this);
+        }
+    }
+
     update(delta, input, level) {
         const totalDelta = Math.min(Math.max(delta, 0), 2);
         if (totalDelta === 0) return;
@@ -140,73 +268,628 @@ export default class DaveSprite extends PIXI.Container {
             return;
         }
 
+        const sound = level && level.sound ? level.sound : null;
+        const allowWarpTopExit = this.canExitTopForWarp(level);
+        this.syncInitialGroundState(level, allowWarpTopExit);
+
         if (input.jetpackJustPressed && this.model && this.model.getHasJetpack() && this.model.getJetpackFuel() > 0) {
             this.jetpackActive = !this.jetpackActive;
             if (this.jetpackActive) {
                 this.isJumping = false;
                 this.isClimbing = false;
+                this.isFalling = false;
                 this.onGround = false;
+                this.jetpackFacing = this.facing;
+                this.animTimer = 4;
+                this.poseState = 'jetpack';
+                if (sound) sound.playToJetpack();
+            } else {
+                this.isFalling = true;
+                this.poseState = 'stand';
+                if (sound) sound.stop();
             }
         }
 
         if (this.jetpackActive && (!this.model || !this.model.getHasJetpack() || this.model.getJetpackFuel() <= 0)) {
             this.jetpackActive = false;
+            this.isFalling = true;
+            this.poseState = 'stand';
+            if (sound) sound.stop();
         }
 
-        if (input.jumpPressed) {
-            this.jumpBufferTimer = JUMP_BUFFER_FRAMES;
-        } else if (this.jumpBufferTimer > 0) {
-            this.jumpBufferTimer = Math.max(0, this.jumpBufferTimer - totalDelta);
-        }
+        const dir = this.encodeInputDir(input);
+        this.tickAccumulator += totalDelta * DAVBOY_TICKS_PER_60FPS_FRAME;
+        let ticksToRun = Math.floor(this.tickAccumulator);
+        this.tickAccumulator -= ticksToRun;
 
-        const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-        const verticalDir = (input.down ? 1 : 0) - (input.up ? 1 : 0);
-        const climbInputDir = (input.down ? 1 : 0) - ((input.up || input.jumpPressed) ? 1 : 0);
-        const collidables = level ? level.getCollidableBlocks() : [];
-        const climbables = level && typeof level.getClimbableBlocks === 'function' ? level.getClimbableBlocks() : [];
-        const bounds = level ? level.getGameBounds() : null;
-        const allowWarpTopExit = this.canExitTopForWarp(level);
-
-        const subSteps = totalDelta > 1 ? 2 : 1;
-        const dt = totalDelta / subSteps;
-        const wasOnGround = this.onGround;
-        let totalMovedX = 0;
-        let totalMovedY = 0;
-
-        for (let i = 0; i < subSteps; i++) {
-            const prevYStep = this.y;
-            if (this.jetpackActive) {
-                const jetVert = (input.down ? 1 : 0) - ((input.up || input.jumpPressed) ? 1 : 0);
-                totalMovedX += this.stepJetpack(dt, moveDir, jetVert, collidables, climbables, bounds, allowWarpTopExit);
-            } else if (this.isClimbing || (verticalDir !== 0 && this.overlapsAny(climbables))) {
-                totalMovedX += this.stepClimbing(dt, moveDir, climbInputDir, collidables, climbables, bounds);
-            } else {
-                totalMovedX += this.stepPhysics(dt, moveDir, collidables, bounds, allowWarpTopExit);
-            }
-            totalMovedY += this.y - prevYStep;
-
+        const checkInteractions = () => {
             this.collectItems(level);
             if (level && typeof level.checkHarmfulInteraction === 'function') {
-                if (level.checkHarmfulInteraction(this.getHitbox())) {
-                    if (typeof level.spawnExplosion === 'function') {
-                        level.spawnExplosion(this.x, this.y);
-                    }
-                    this.startDeathAnimation(() => {
-                        if (typeof level.handleDaveDeath === 'function') {
-                            level.handleDaveDeath();
-                        }
-                    });
-                    return;
+                if (level.checkHarmfulInteraction(this.getHarmfulBox())) {
+                    this.triggerHarmfulDeath(level, sound);
+                    return true;
                 }
             }
             if (level && typeof level.checkPortalInteraction === 'function') {
-                if (level.checkPortalInteraction(this.getHitbox())) {
-                    return;
+                if (level.checkPortalInteraction(this.getInteractionBox())) {
+                    return true;
                 }
+            }
+            return false;
+        };
+
+        if (ticksToRun === 0) {
+            if (checkInteractions()) return;
+            this.applyPose();
+            return;
+        }
+
+        while (ticksToRun > 0) {
+            ticksToRun--;
+            const died = this.stepDavboyTick(dir, level, allowWarpTopExit, sound);
+            if (died || this.isDying) return;
+            if (checkInteractions()) return;
+        }
+
+        this.applyPose();
+    }
+
+    stepDavboyTick(dir, level, allowWarpTopExit, sound) {
+        if (this.jetpackActive) {
+            return this.stepJetpackTick(dir, level, allowWarpTopExit, sound);
+        }
+
+        this.actionTimer -= 1;
+        if (this.actionTimer > 0 && this.onGround) return false;
+        if (this.actionTimer > 3 && this.isFalling) return false;
+        if (this.actionTimer > 1 && (this.isJumping || this.isClimbing)) return false;
+        this.actionTimer = 3;
+
+        if (this.onGround) {
+            return this.stepGroundTick(dir, level, allowWarpTopExit, sound);
+        }
+        if (this.isFalling) {
+            return this.stepFallingTick(dir, level, allowWarpTopExit, sound);
+        }
+        if (this.isJumping) {
+            return this.stepJumpingTick(dir, level, allowWarpTopExit, sound);
+        }
+        if (this.isClimbing) {
+            return this.stepClimbingTick(dir, level, allowWarpTopExit, sound);
+        }
+        return false;
+    }
+
+    stepGroundTick(dir, level, allowWarpTopExit, sound) {
+        if (dir === DIR.UP) {
+            // 0x1e61: check climbable tile 2px above head center
+            if (this.probeClimbable(level, 6, -2)) {
+                this.onGround = false;
+                this.isClimbing = true;
+                this.isJumping = false;
+                this.isFalling = false;
+                this.prevInputDir = dir;
+                this.poseState = 'stand';
+                this.vx = 0;
+                this.vy = 0;
+                return false;
+            }
+            return this.beginJump(dir, sound);
+        }
+
+        if (dir === DIR.UP_RIGHT || dir === DIR.UP_LEFT) {
+            return this.beginJump(dir, sound);
+        }
+
+        if (dir === DIR.LEFT) {
+            // 0x1b96: quick turnaround step when reversing from right
+            if (this.prevInputDir === DIR.RIGHT && this.probeCollision(level, -2, 0, allowWarpTopExit) === 0) {
+                this.x -= 2;
+            }
+            this.facing = -1;
+
+            if (this.probeCollision(level, -2, 0, allowWarpTopExit) === 1) {
+                this.prevInputDir = dir;
+                this.vx = 0;
+                if (sound) sound.playHitWall();
+                return false;
+            }
+            if (this.probeCollision(level, 0, 0, allowWarpTopExit) === 2) {
+                return this.triggerHarmfulDeath(level, sound);
+            }
+            if (
+                this.probeCollision(level, 2, 16, allowWarpTopExit) === 0 &&
+                this.probeCollision(level, 8, 16, allowWarpTopExit) === 0
+            ) {
+                this.onGround = false;
+                this.isFalling = true;
+                this.y = (this.y + 1) & 0xff;
+                this.x -= 1;
+                this.vx = -1;
+                this.vy = 1;
+                if (sound) sound.playFalling();
+                return false;
+            }
+            if (this.probeCollision(level, 2, 16, allowWarpTopExit) === 2) {
+                return this.triggerHarmfulDeath(level, sound);
+            }
+
+            this.advanceStepAnimation(4, 2);
+            this.x -= 2;
+            this.vx = -2;
+            this.poseState = 'walk';
+            this.scrollIfNeeded(level);
+            if (sound) sound.playWalk();
+            this.prevInputDir = dir;
+            return false;
+        }
+
+        if (dir === DIR.RIGHT) {
+            // 0x1cf8: quick turnaround step when reversing from left
+            if (this.prevInputDir === DIR.LEFT && this.probeCollision(level, 13, 0, allowWarpTopExit) === 0) {
+                this.x += 2;
+            }
+            this.facing = 1;
+
+            if (this.probeCollision(level, 15, 0, allowWarpTopExit) === 1) {
+                this.prevInputDir = dir;
+                this.vx = 0;
+                if (sound) sound.playHitWall();
+                return false;
+            }
+            if (this.probeCollision(level, 13, 0, allowWarpTopExit) === 2) {
+                return this.triggerHarmfulDeath(level, sound);
+            }
+            if (
+                this.probeCollision(level, 5, 16, allowWarpTopExit) === 0 &&
+                this.probeCollision(level, 11, 16, allowWarpTopExit) === 0
+            ) {
+                this.onGround = false;
+                this.isFalling = true;
+                this.y = (this.y + 1) & 0xff;
+                this.x += 1;
+                this.vx = 1;
+                this.vy = 1;
+                if (sound) sound.playFalling();
+                return false;
+            }
+            if (this.probeCollision(level, 9, 16, allowWarpTopExit) === 2) {
+                return this.triggerHarmfulDeath(level, sound);
+            }
+
+            this.advanceStepAnimation(4, 2);
+            this.x += 2;
+            this.vx = 2;
+            this.poseState = 'walk';
+            this.scrollIfNeeded(level);
+            if (sound) sound.playWalk();
+            this.prevInputDir = dir;
+            return false;
+        }
+
+        this.vx = 0;
+        this.vy = 0;
+        this.actionTimer = 0;
+        return false;
+    }
+
+    beginJump(dir, sound) {
+        this.jumpCurveIndex = 0;
+        this.onGround = false;
+        this.isFalling = false;
+        this.isClimbing = false;
+        this.isJumping = true;
+        if (dir === DIR.UP_RIGHT) {
+            this.facing = 1;
+        } else if (dir === DIR.UP_LEFT) {
+            this.facing = -1;
+        }
+        this.poseState = 'jump';
+        this.prevInputDir = dir;
+        if (sound) sound.playJump();
+        return false;
+    }
+
+    stepFallingTick(dir, level, allowWarpTopExit, sound) {
+        if (dir === DIR.LEFT || dir === DIR.UP_LEFT || dir === DIR.DOWN_LEFT) {
+            this.facing = -1;
+            const blocked =
+                this.probeCollision(level, -2, 6, allowWarpTopExit) === 1 ||
+                this.probeCollision(level, -4, 15, allowWarpTopExit) === 1;
+            if (blocked) {
+                this.prevInputDir = DIR.NONE;
+                this.vx = 0;
+            } else {
+                this.x -= 1;
+                this.vx = -1;
+                this.animFrameIndex = 0;
+                this.poseState = 'walk';
+                this.prevInputDir = dir;
+                this.scrollIfNeeded(level);
+            }
+        } else if (dir === DIR.RIGHT || dir === DIR.UP_RIGHT || dir === DIR.DOWN_RIGHT) {
+            this.facing = 1;
+            const blocked =
+                this.probeCollision(level, 13, 6, allowWarpTopExit) === 1 ||
+                this.probeCollision(level, 15, 15, allowWarpTopExit) === 1;
+            if (blocked) {
+                this.prevInputDir = DIR.NONE;
+                this.vx = 0;
+            } else {
+                this.x += 1;
+                this.vx = 1;
+                this.animFrameIndex = 0;
+                this.poseState = 'walk';
+                this.prevInputDir = dir;
+                this.scrollIfNeeded(level);
+            }
+        } else {
+            this.prevInputDir = dir;
+            this.vx = 0;
+            if (dir === DIR.UP && this.probeClimbable(level, 6, 4)) {
+                this.isFalling = false;
+                this.isClimbing = true;
+                this.isJumping = false;
+                this.onGround = false;
+                this.poseState = 'stand';
+                return false;
             }
         }
 
-        this.updateAnimation(moveDir, totalMovedX, totalMovedY, wasOnGround, totalDelta);
+        const below =
+            this.probeCollision(level, 5, 17, allowWarpTopExit) |
+            this.probeCollision(level, 8, 17, allowWarpTopExit);
+
+        if (below === 0) {
+            this.y = (this.y + 1) & 0xff;
+            this.vy = 1;
+            if (sound && !sound.isPlaying()) {
+                sound.playFalling();
+            }
+            return false;
+        }
+
+        if ((below & 2) === 2) {
+            return this.triggerHarmfulDeath(level, sound);
+        }
+
+        // Landed on solid surface (`0x20d4`): snap Y to 16px tile boundary
+        this.isFalling = false;
+        this.onGround = true;
+        this.y = Math.floor((this.y + 1) / blockSize) * blockSize;
+        this.vy = 0;
+        if (sound) sound.stop();
+
+        if (this.prevInputDir === DIR.UP || this.prevInputDir === DIR.DOWN || this.prevInputDir === DIR.NONE) {
+            this.poseState = 'stand';
+        } else if (this.prevInputDir === DIR.UP_RIGHT || this.prevInputDir === DIR.RIGHT || this.prevInputDir === DIR.DOWN_RIGHT) {
+            this.facing = 1;
+            this.animFrameIndex = 1;
+            this.poseState = 'walk';
+        } else {
+            this.facing = -1;
+            this.animFrameIndex = 1;
+            this.poseState = 'walk';
+        }
+        return false;
+    }
+
+    stepJumpingTick(dir, level, allowWarpTopExit, sound) {
+        if (dir === DIR.LEFT || dir === DIR.UP_LEFT) {
+            this.prevInputDir = dir;
+            this.facing = -1;
+            if (this.probeClimbable(level, -2, -2)) {
+                this.isJumping = false;
+                this.isClimbing = true;
+                this.isFalling = false;
+                this.onGround = false;
+                this.poseState = 'stand';
+                return false;
+            }
+            const blocked =
+                this.probeCollision(level, -4, 2, allowWarpTopExit) === 1 ||
+                this.probeCollision(level, 0, 15, allowWarpTopExit) === 1;
+            if (!blocked) {
+                if (
+                    this.probeCollision(level, -2, 2, allowWarpTopExit) === 2 ||
+                    this.probeCollision(level, 2, 13, allowWarpTopExit) === 2
+                ) {
+                    return this.triggerHarmfulDeath(level, sound);
+                }
+                this.x -= 2;
+                this.vx = -2;
+                this.poseState = 'jump';
+                this.scrollIfNeeded(level);
+            } else {
+                this.vx = 0;
+            }
+        } else if (dir === DIR.RIGHT || dir === DIR.UP_RIGHT) {
+            this.prevInputDir = dir;
+            this.facing = 1;
+            if (this.probeClimbable(level, 13, -2)) {
+                this.isJumping = false;
+                this.isClimbing = true;
+                this.isFalling = false;
+                this.onGround = false;
+                this.poseState = 'stand';
+                return false;
+            }
+            const blocked =
+                this.probeCollision(level, 15, 2, allowWarpTopExit) === 1 ||
+                this.probeCollision(level, 13, 15, allowWarpTopExit) === 1;
+            if (!blocked) {
+                if (
+                    this.probeCollision(level, 13, 2, allowWarpTopExit) === 2 ||
+                    this.probeCollision(level, 13, 13, allowWarpTopExit) === 2
+                ) {
+                    return this.triggerHarmfulDeath(level, sound);
+                }
+                this.x += 2;
+                this.vx = 2;
+                this.poseState = 'jump';
+                this.scrollIfNeeded(level);
+            } else {
+                this.vx = 0;
+            }
+        } else {
+            this.prevInputDir = dir;
+            this.vx = 0;
+            if (
+                dir === DIR.UP &&
+                this.jumpCurveIndex < JUMP_CURVE.length &&
+                JUMP_CURVE[this.jumpCurveIndex] <= 0 &&
+                this.probeClimbable(level, 6, -2)
+            ) {
+                this.isJumping = false;
+                this.isClimbing = true;
+                this.isFalling = false;
+                this.onGround = false;
+                this.poseState = 'stand';
+                return false;
+            }
+        }
+
+        if (this.jumpCurveIndex >= JUMP_CURVE.length) {
+            this.isJumping = false;
+            this.isFalling = true;
+            this.vy = 0;
+            return false;
+        }
+
+        let dy = JUMP_CURVE[this.jumpCurveIndex];
+        if (dy > 0) {
+            const below =
+                this.probeCollision(level, 4, dy + 15, allowWarpTopExit) |
+                this.probeCollision(level, 11, dy + 15, allowWarpTopExit);
+            if ((below & 2) === 2) {
+                return this.triggerHarmfulDeath(level, sound);
+            }
+            if ((below & 1) === 1) {
+                if (sound) sound.stop();
+                this.isJumping = false;
+                this.onGround = true;
+                this.y = Math.floor((this.y + dy) / blockSize) * blockSize;
+                this.vy = 0;
+                if (this.prevInputDir === DIR.UP || this.prevInputDir === DIR.DOWN || this.prevInputDir === DIR.NONE) {
+                    this.poseState = 'stand';
+                } else if (
+                    this.prevInputDir === DIR.UP_RIGHT ||
+                    this.prevInputDir === DIR.RIGHT ||
+                    this.prevInputDir === DIR.DOWN_RIGHT
+                ) {
+                    this.facing = 1;
+                    this.animFrameIndex = 1;
+                    this.poseState = 'walk';
+                } else {
+                    this.facing = -1;
+                    this.animFrameIndex = 1;
+                    this.poseState = 'walk';
+                }
+                this.jumpCurveIndex += 1;
+                return false;
+            }
+        } else if (dy < 0) {
+            const above =
+                this.probeCollision(level, 4, dy + 1, allowWarpTopExit) |
+                this.probeCollision(level, 9, dy + 1, allowWarpTopExit);
+            if ((above & 2) === 2) {
+                return this.triggerHarmfulDeath(level, sound);
+            }
+            if ((above & 1) === 1) {
+                this.isJumping = false;
+                this.isFalling = true;
+                dy = 0;
+                if (this.probeCollision(level, 4, 0, allowWarpTopExit) === 0 && this.probeCollision(level, 9, 0, allowWarpTopExit) === 0) {
+                    this.y = (this.y - 1) & 0xff;
+                }
+                if (sound) sound.playHitWall();
+            }
+        }
+
+        this.y = (this.y + dy) & 0xff;
+        this.vy = dy;
+        this.jumpCurveIndex += 1;
+        return false;
+    }
+
+    stepClimbingTick(dir, level, allowWarpTopExit, sound) {
+        if (dir === DIR.UP_RIGHT) {
+            this.isClimbing = false;
+            this.isJumping = true;
+            this.jumpCurveIndex = 0;
+            this.x += 2;
+            this.y -= 2;
+            this.facing = 1;
+            this.prevInputDir = dir;
+            this.poseState = 'jump';
+            this.scrollIfNeeded(level);
+            if (sound) sound.playJump();
+            return false;
+        }
+
+        if (dir === DIR.UP_LEFT) {
+            this.isClimbing = false;
+            this.isJumping = true;
+            this.jumpCurveIndex = 0;
+            this.x -= 2;
+            this.y -= 2;
+            this.facing = -1;
+            this.prevInputDir = dir;
+            this.poseState = 'jump';
+            this.scrollIfNeeded(level);
+            if (sound) sound.playJump();
+            return false;
+        }
+
+        if (dir === DIR.UP) {
+            if (this.probeClimbable(level, 6, -2)) {
+                this.y -= 2;
+                this.vy = -2;
+                this.prevInputDir = dir;
+                this.advanceStepAnimation(4, 2);
+                this.poseState = 'climb';
+                if (sound) sound.playWalk();
+            } else {
+                // Top of climbable reached: jump upward out onto ledge (`0x25bb`)
+                this.isClimbing = false;
+                this.isJumping = true;
+                this.jumpCurveIndex = 0;
+                this.y -= 2;
+                this.prevInputDir = dir;
+                this.poseState = 'jump';
+                if (sound) sound.playJump();
+            }
+            return false;
+        }
+
+        if (dir === DIR.DOWN) {
+            if (this.probeClimbable(level, 6, 16)) {
+                this.y += 2;
+                this.vy = 2;
+                this.prevInputDir = dir;
+                this.advanceStepAnimation(4, 2);
+                this.poseState = 'climb';
+                if (sound) sound.playWalk();
+            } else {
+                this.isClimbing = false;
+                this.isFalling = true;
+            }
+            return false;
+        }
+
+        if (dir === DIR.LEFT) {
+            this.facing = -1;
+            if (this.probeClimbable(level, 0, 8)) {
+                this.x -= 2;
+                this.vx = -2;
+                this.advanceStepAnimation(4, 2);
+                this.poseState = 'climb';
+                this.scrollIfNeeded(level);
+                if (sound) sound.playWalk();
+            } else {
+                this.isClimbing = false;
+                this.isFalling = true;
+            }
+            this.prevInputDir = dir;
+            return false;
+        }
+
+        if (dir === DIR.RIGHT) {
+            this.facing = 1;
+            if (this.probeClimbable(level, 13, 8)) {
+                this.x += 2;
+                this.vx = 2;
+                this.advanceStepAnimation(4, 2);
+                this.poseState = 'climb';
+                this.scrollIfNeeded(level);
+                if (sound) sound.playWalk();
+            } else {
+                this.isClimbing = false;
+                this.isFalling = true;
+            }
+            this.prevInputDir = dir;
+            return false;
+        }
+
+        this.vx = 0;
+        this.vy = 0;
+        this.actionTimer = 0;
+        return false;
+    }
+
+    stepJetpackTick(dir, level, allowWarpTopExit, sound) {
+        if (this.model && typeof this.model.setJetpackFuel === 'function') {
+            const infinite = typeof this.model.isInfiniteJetpack === 'function' && this.model.isInfiniteJetpack();
+            if (infinite) {
+                if (this.model.getJetpackFuel() < 100) {
+                    this.model.setJetpackFuel(100);
+                }
+            } else {
+                const nextFuel = this.model.getJetpackFuel() - JETPACK_FUEL_PER_TICK;
+                this.model.setJetpackFuel(nextFuel);
+                if (nextFuel <= 0) {
+                    this.jetpackActive = false;
+                    this.isFalling = true;
+                    this.poseState = 'stand';
+                    if (sound) sound.stop();
+                    return false;
+                }
+            }
+        }
+        if (sound) sound.playFlying();
+
+        if (dir === DIR.UP || dir === DIR.UP_RIGHT || dir === DIR.UP_LEFT) {
+            const probe =
+                this.probeCollision(level, 2, -1, allowWarpTopExit) |
+                this.probeCollision(level, 11, -1, allowWarpTopExit);
+            if ((probe & 2) === 2) return this.triggerHarmfulDeath(level, sound);
+            if ((probe & 1) === 0) {
+                if (this.y > 0) {
+                    this.y -= 1;
+                }
+            }
+        } else if (dir === DIR.DOWN) {
+            const probe =
+                this.probeCollision(level, 2, 16, allowWarpTopExit) |
+                this.probeCollision(level, 11, 16, allowWarpTopExit);
+            if ((probe & 2) === 2) return this.triggerHarmfulDeath(level, sound);
+            if ((probe & 1) === 0) {
+                const maxBottom = level && level.gameBounds ? Math.max(170, level.gameBounds.bottom - 6) : 170;
+                if (this.y < maxBottom) {
+                    this.y += 1;
+                } else {
+                    this.jetpackActive = false;
+                    this.isFalling = true;
+                    this.poseState = 'stand';
+                }
+            }
+        } else if (dir === DIR.LEFT) {
+            this.facing = -1;
+            const probe =
+                this.probeCollision(level, -2, 4, allowWarpTopExit) |
+                this.probeCollision(level, -2, 12, allowWarpTopExit);
+            if ((probe & 2) === 2) return this.triggerHarmfulDeath(level, sound);
+            if ((probe & 1) === 0) {
+                this.x -= 1;
+                this.jetpackFacing = -1;
+                this.scrollIfNeeded(level);
+            }
+        } else if (dir === DIR.RIGHT) {
+            this.facing = 1;
+            const probe =
+                this.probeCollision(level, 13, 4, allowWarpTopExit) |
+                this.probeCollision(level, 13, 12, allowWarpTopExit);
+            if ((probe & 2) === 2) return this.triggerHarmfulDeath(level, sound);
+            if ((probe & 1) === 0) {
+                this.x += 1;
+                this.jetpackFacing = 1;
+                this.scrollIfNeeded(level);
+            }
+        }
+
+        this.advanceStepAnimation(this.textures.jetpack.length, 4);
+        this.poseState = 'jetpack';
+        return false;
     }
 
     canExitTopForWarp(level) {
@@ -219,68 +902,6 @@ export default class DaveSprite extends PIXI.Container {
         return (scrollCol === 0 && screenX <= 8) || (scrollCol >= maxScroll && screenX >= 298);
     }
 
-    overlapsAny(blocks) {
-        if (!blocks || !blocks.length) return false;
-        const box = this.getHitbox();
-        for (let i = 0; i < blocks.length; i++) {
-            if (Utils.rectsOverlap(box, blocks[i].getHitbox())) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    stepJetpack(dt, moveDir, verticalDir, collidables, climbables, bounds, allowWarpTopExit = false) {
-        if (moveDir !== 0) {
-            this.facing = moveDir;
-        }
-        if (this.model && typeof this.model.setJetpackFuel === 'function') {
-            const nextFuel = this.model.getJetpackFuel() - JETPACK_FUEL_PER_FRAME * dt;
-            this.model.setJetpackFuel(nextFuel);
-            if (nextFuel <= 0) {
-                this.jetpackActive = false;
-            }
-        }
-
-        const prevX = this.x;
-        this.vx = moveDir * JETPACK_SPEED;
-        this.x += this.vx * dt;
-        this.resolveHorizontalCollisions(prevX, collidables, bounds);
-
-        const prevY = this.y;
-        this.vy = verticalDir * JETPACK_SPEED;
-        this.y += this.vy * dt;
-        this.onGround = false;
-        this.resolveVerticalCollisions(prevY, collidables, bounds, allowWarpTopExit);
-
-        return this.x - prevX;
-    }
-
-    stepClimbing(dt, moveDir, verticalDir, collidables, climbables, bounds) {
-        this.isClimbing = true;
-        this.isJumping = false;
-        this.onGround = false;
-        if (moveDir !== 0) {
-            this.facing = moveDir;
-        }
-
-        const prevX = this.x;
-        this.vx = moveDir * CLIMB_SPEED;
-        this.x += this.vx * dt;
-        this.resolveHorizontalCollisions(prevX, collidables, bounds);
-
-        const prevY = this.y;
-        this.vy = verticalDir * CLIMB_SPEED;
-        this.y += this.vy * dt;
-        this.resolveVerticalCollisions(prevY, collidables, bounds, false);
-
-        if (!this.overlapsAny(climbables) || (verticalDir > 0 && this.onGround)) {
-            this.isClimbing = false;
-        }
-
-        return this.x - prevX;
-    }
-
     startDeathAnimation(onComplete = null) {
         if (this.isDying) return;
         this.isDying = true;
@@ -289,11 +910,9 @@ export default class DaveSprite extends PIXI.Container {
         this.vx = 0;
         this.vy = 0;
         this.isJumping = false;
+        this.isFalling = false;
         this.isClimbing = false;
         this.jetpackActive = false;
-        this.jumpCurvePos = 0;
-        this.jumpBufferTimer = 0;
-        this.jumpCooldownTimer = 0;
         this.dave.visible = false;
     }
 
@@ -319,7 +938,7 @@ export default class DaveSprite extends PIXI.Container {
         const collectables = level.getCollectableBlocks();
         if (!collectables.length) return;
 
-        const daveBox = this.getHitbox();
+        const daveBox = this.getInteractionBox();
         const collected = [];
         for (let i = 0; i < collectables.length; i++) {
             if (Utils.rectsOverlap(daveBox, collectables[i].getHitbox())) {
@@ -332,225 +951,59 @@ export default class DaveSprite extends PIXI.Container {
         }
     }
 
-    stepPhysics(dt, moveDir, collidables, bounds, allowWarpTopExit = false) {
-        if (moveDir !== 0) {
-            this.facing = moveDir;
-        }
-
-        if (this.jumpCooldownTimer > 0) {
-            this.jumpCooldownTimer = Math.max(0, this.jumpCooldownTimer - dt);
-        }
-
-        if (this.jumpBufferTimer > 0 && this.onGround && this.jumpCooldownTimer <= 0) {
-            this.isJumping = true;
-            this.jumpStartY = this.y;
-            this.jumpCurvePos = 0;
-            this.onGround = false;
-            this.jumpBufferTimer = 0;
-        }
-
-        const lateralSpeed = this.onGround ? WALK_SPEED : AIR_LATERAL_SPEED;
-        this.vx = moveDir * lateralSpeed;
-
-        const prevX = this.x;
-        this.x += this.vx * dt;
-        this.resolveHorizontalCollisions(prevX, collidables, bounds);
-        const movedX = this.x - prevX;
-
-        const prevY = this.y;
-        const wasOnGroundStep = this.onGround;
-        if (this.isJumping) {
-            const prevPos = this.jumpCurvePos;
-            this.jumpCurvePos = Math.min(JUMP_CURVE.length, this.jumpCurvePos + JUMP_CURVE_TICKS_PER_FRAME * dt);
-            const targetY = this.jumpStartY + evaluateJumpCurve(this.jumpCurvePos);
-            this.vy = (targetY - prevY) / dt;
-            this.onGround = false;
-            this.y = targetY;
-            const hitCeiling = this.resolveVerticalCollisions(prevY, collidables, bounds, allowWarpTopExit);
-            if (hitCeiling) {
-                this.isJumping = false;
-                this.vy = 0;
-            } else if ((this.onGround && prevPos >= JUMP_APEX_START_INDEX) || this.jumpCurvePos >= JUMP_CURVE.length) {
-                this.isJumping = false;
-            }
-        } else {
-            this.vy = FALL_SPEED;
-            this.onGround = false;
-            this.y += FALL_SPEED * dt;
-            this.resolveVerticalCollisions(prevY, collidables, bounds, allowWarpTopExit);
-        }
-
-        if (!wasOnGroundStep && this.onGround) {
-            this.jumpCooldownTimer = JUMP_COOLDOWN_FRAMES;
-        }
-
-        return movedX;
-    }
-
-    resolveHorizontalCollisions(prevX, collidables, bounds) {
-        const moveX = this.x - prevX;
-
-        if (bounds) {
-            const minX = bounds.left - this.hitbox.offsetX;
-            const maxX = bounds.right - (this.hitbox.offsetX + this.hitbox.width);
-            if (this.x < minX || (this.x === minX && moveX < 0)) {
-                this.x = minX;
-                this.vx = 0;
-            } else if (this.x > maxX || (this.x === maxX && moveX > 0)) {
-                this.x = maxX;
-                this.vx = 0;
-            }
-        }
-
-        if (moveX === 0) return;
-
-        const prevRight = prevX + this.hitbox.offsetX + this.hitbox.width;
-        const prevLeft = prevX + this.hitbox.offsetX;
-        let daveBox = this.getHitbox();
-        for (let i = 0; i < collidables.length; i++) {
-            const blockBox = collidables[i].getHitbox();
-            const verticalOverlap = daveBox.y < blockBox.y + blockBox.height && daveBox.y + daveBox.height > blockBox.y;
-            if (!verticalOverlap) continue;
-
-            if (moveX > 0) {
-                if (prevRight <= blockBox.x + COLLISION_EPSILON && daveBox.x + daveBox.width >= blockBox.x) {
-                    this.x = blockBox.x - (this.hitbox.offsetX + this.hitbox.width);
-                    this.vx = 0;
-                    daveBox = this.getHitbox();
-                }
-            } else if (
-                prevLeft >= blockBox.x + blockBox.width - COLLISION_EPSILON &&
-                daveBox.x <= blockBox.x + blockBox.width
-            ) {
-                this.x = blockBox.x + blockBox.width - this.hitbox.offsetX;
-                this.vx = 0;
-                daveBox = this.getHitbox();
-            }
-        }
-    }
-
-    resolveVerticalCollisions(prevY, collidables, bounds, allowWarpTopExit = false) {
-        let hitCeiling = false;
-
-        if (bounds) {
-            const minY = bounds.top - this.hitbox.offsetY;
-            const maxY = bounds.bottom - (this.hitbox.offsetY + this.hitbox.height);
-            if (!allowWarpTopExit && (this.y < minY || (this.y === minY && this.vy < 0))) {
-                this.y = minY;
-                this.vy = 0;
-                hitCeiling = true;
-            } else if (this.y >= maxY) {
-                this.y = maxY;
-                this.vy = 0;
-                this.onGround = true;
-            }
-        }
-
-        const prevTop = prevY + this.hitbox.offsetY;
-        const prevBottom = prevY + this.hitbox.offsetY + this.hitbox.height;
-        let daveBox = this.getHitbox();
-        for (let i = 0; i < collidables.length; i++) {
-            const blockBox = collidables[i].getHitbox();
-            const horizontalOverlap = daveBox.x < blockBox.x + blockBox.width && daveBox.x + daveBox.width > blockBox.x;
-            if (!horizontalOverlap) continue;
-
-            if (this.vy >= 0) {
-                if (prevBottom <= blockBox.y + COLLISION_EPSILON && daveBox.y + daveBox.height >= blockBox.y) {
-                    this.y = blockBox.y - (this.hitbox.offsetY + this.hitbox.height);
-                    this.vy = 0;
-                    this.onGround = true;
-                    daveBox = this.getHitbox();
-                }
-            } else if (
-                prevTop >= blockBox.y + blockBox.height - COLLISION_EPSILON &&
-                daveBox.y <= blockBox.y + blockBox.height
-            ) {
-                this.y = blockBox.y + blockBox.height - this.hitbox.offsetY;
-                this.vy = 0;
-                hitCeiling = true;
-                daveBox = this.getHitbox();
-            }
-        }
-
-        return hitCeiling;
-    }
-
-    updateAnimation(moveDir, movedX, movedY = 0, wasOnGround = this.onGround, dt = 1) {
-        if (this.jetpackActive) {
-            this.jetpackAnimTimer += dt;
-            while (this.jetpackAnimTimer >= JETPACK_ANIM_INTERVAL) {
-                this.jetpackAnimTimer -= JETPACK_ANIM_INTERVAL;
-                this.jetpackFrameIndex = (this.jetpackFrameIndex + 1) % this.textures.jetpack.length;
-            }
+    applyPose() {
+        if (this.poseState === 'jetpack') {
             this.dave.anchor.set(0.45, 0);
-            this.dave.texture = this.textures.jetpack[this.jetpackFrameIndex];
-            this.dave.scale.x = this.facing;
+            const frames = this.textures.jetpack;
+            this.dave.texture = frames[this.animFrameIndex % frames.length];
+            this.dave.scale.x = this.jetpackFacing;
             return;
         }
 
-        if (this.isClimbing) {
+        if (this.poseState === 'climb') {
             this.dave.anchor.set(0.45, 0);
-            const climbStep = Math.abs(movedX) + Math.abs(movedY);
-            if (climbStep > 0) {
-                this.climbDistance += climbStep;
-                const climbSeq = [0, 1, 2, 1];
-                while (this.climbDistance >= CLIMB_ANIM_DISTANCE) {
-                    this.climbDistance -= CLIMB_ANIM_DISTANCE;
-                    this.climbFrameCursor = (this.climbFrameCursor + 1) % climbSeq.length;
-                }
-                this.dave.texture = this.textures.climb[climbSeq[this.climbFrameCursor]];
-            } else {
-                this.dave.texture = this.textures.climb[1];
-            }
+            this.dave.texture = this.textures.climb[ANIM_SEQ[this.animFrameIndex % ANIM_SEQ.length]];
             this.dave.scale.x = 1;
             return;
         }
 
         this.dave.anchor.set(0.375, 0);
-
-        if (moveDir !== 0) {
-            this.hasMoved = true;
-        }
-
-        const spriteFacing = this.hasMoved ? this.facing : 1;
-
-        if (!this.onGround) {
-            if (this.isJumping || moveDir !== 0) {
-                this.dave.texture = this.textures.jump;
-            }
-            this.dave.scale.x = spriteFacing;
-            return;
-        }
-
-        if (moveDir !== 0) {
+        if (this.poseState === 'jump') {
+            this.dave.texture = this.textures.jump;
             this.dave.scale.x = this.facing;
-            if (Math.abs(movedX) > 0) {
-                this.walkDistance += Math.abs(movedX);
-                while (this.walkDistance >= WALK_ANIM_DISTANCE) {
-                    this.walkDistance -= WALK_ANIM_DISTANCE;
-                    this.walkFrameIndex = (this.walkFrameIndex + 1) % this.textures.walk.length;
-                }
-            }
-            this.dave.texture = this.textures.walk[this.walkFrameIndex];
             return;
         }
 
-        if (!wasOnGround || this.jumpCooldownTimer > 0) {
-            this.hasMoved = false;
-            this.walkFrameIndex = 0;
-            this.walkDistance = 0;
+        if (this.poseState === 'walk') {
+            this.dave.texture = this.textures.walk[this.animFrameIndex % this.textures.walk.length];
+            this.dave.scale.x = this.facing;
+            return;
         }
 
-        this.dave.texture = this.hasMoved ? this.textures.walk[this.walkFrameIndex] : this.textures.stand;
-        this.dave.scale.x = this.hasMoved ? this.facing : 1;
+        this.dave.texture = this.textures.stand;
+        this.dave.scale.x = 1;
     }
 
-    drawFrame(lineWidth = 1, color = 0xffffff) {
-        if (isDebugMode()) {
+    syncDebugVisual(enabled = isDebugMode(), lineWidth = 1, color = 0xffffff) {
+        if (this.debugGraphic) {
+            if (this.debugGraphic.parent) {
+                this.debugGraphic.parent.removeChild(this.debugGraphic);
+            }
+            if (typeof this.debugGraphic.destroy === 'function') {
+                this.debugGraphic.destroy();
+            }
+            this.debugGraphic = null;
+        }
+        if (enabled) {
             const graphics = new PIXI.Graphics();
             graphics.lineStyle(lineWidth, color);
             graphics.drawRect(this.hitbox.offsetX, this.hitbox.offsetY, this.hitbox.width, this.hitbox.height);
+            this.debugGraphic = graphics;
             this.addChild(graphics);
         }
+    }
+
+    drawFrame(lineWidth = 1, color = 0xffffff) {
+        this.syncDebugVisual(isDebugMode(), lineWidth, color);
     }
 }
