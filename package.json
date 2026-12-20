@@ -4,6 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "optimize-images": "node scripts/optimizeImages.js",
     "stamp-images": "node scripts/stampImageComments.js",
     "prestart": "node scripts/stampImageComments.js",
     "start": "webpack serve --mode development",

@@ -147,8 +147,10 @@ if (require.main === module) {
 }
 
 module.exports = {
+    PNG_SIGNATURE,
     COMMENT_KEYWORD,
     COMMENT_TEXT,
+    buildChunk,
     parsePngChunks,
     readTextKeyword,
     ensurePngComment,
