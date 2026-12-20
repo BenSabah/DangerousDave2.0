@@ -4,11 +4,11 @@ const SETTINGS_COOKIE = 'dd_settings';
 const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 
 export const DEFAULT_HIGH_SCORES = [
-    { name: 'JON', score: 12000, level: 5 },
-    { name: 'DAVE', score: 8500, level: 4 },
-    { name: 'CLYD', score: 5000, level: 3 },
-    { name: 'SOFT', score: 2500, level: 2 },
-    { name: 'JOHN', score: 1000, level: 1 },
+    { name: 'BEN', score: 12000, level: 5, cheated: false },
+    { name: 'WAS', score: 8500, level: 4, cheated: false },
+    { name: 'HERE', score: 5000, level: 3, cheated: false },
+    { name: 'WHAT', score: 2500, level: 2, cheated: false },
+    { name: 'ISUP', score: 1000, level: 1, cheated: false },
 ];
 
 export const COLOR_SCHEMES = ['regular', 'grey-scale', 'high-contrast'];
@@ -107,10 +107,28 @@ export default class GameStorage {
         )}; path=/; max-age=${COOKIE_MAX_AGE_SECONDS}; SameSite=Lax`;
     }
 
-    static clearGameData() {
+    static clearCookie(cookieName) {
         if (typeof document === 'undefined') return;
 
-        document.cookie = `${GAME_DATA_COOKIE}=; path=/; max-age=0; SameSite=Lax`;
+        document.cookie = `${cookieName}=; path=/; max-age=0; SameSite=Lax`;
+    }
+
+    static clearGameData() {
+        GameStorage.clearCookie(GAME_DATA_COOKIE);
+    }
+
+    static clearHighScores() {
+        GameStorage.clearCookie(HIGH_SCORES_COOKIE);
+    }
+
+    static clearSettings() {
+        GameStorage.clearCookie(SETTINGS_COOKIE);
+    }
+
+    static clearAllData() {
+        GameStorage.clearGameData();
+        GameStorage.clearHighScores();
+        GameStorage.clearSettings();
     }
 
     static readJsonCookie(cookieName) {
@@ -139,13 +157,33 @@ export default class GameStorage {
     }
 
     static sanitizeHighScoreName(rawName = 'DAVE') {
-        const upper = String(rawName || 'DAVE').trim().toUpperCase() || 'DAVE';
-        const suffix = '*-CHEATED';
-        if (upper.endsWith(suffix)) {
-            const base = (upper.slice(0, -suffix.length) || 'DAVE').slice(0, 4);
-            return `${base}${suffix}`;
+        let clean = String(rawName || 'DAVE').trim().toUpperCase();
+        if (clean.endsWith('*-CHEATED')) {
+            clean = clean.slice(0, -'*-CHEATED'.length);
+        } else if (clean.endsWith('-CHEATED')) {
+            clean = clean.slice(0, -'-CHEATED'.length);
         }
-        return upper.slice(0, 4);
+        return (clean || 'DAVE').slice(0, 8);
+    }
+
+    static normalizeHighScoreEntry(item) {
+        const raw = String((item && item.name) || 'DAVE').trim().toUpperCase();
+        const hasLegacySuffix = raw.endsWith('*-CHEATED') || raw.endsWith('-CHEATED');
+        return {
+            name: GameStorage.sanitizeHighScoreName(raw),
+            score: Math.max(0, Math.floor((item && item.score) || 0)),
+            level: Math.max(1, Math.floor((item && item.level) || 1)),
+            cheated: Boolean((item && item.cheated) || hasLegacySuffix),
+        };
+    }
+
+    static compareHighScores(a, b) {
+        const scoreDiff = (b ? b.score : 0) - (a ? a.score : 0);
+        if (scoreDiff !== 0) return scoreDiff;
+        const aCheated = a && a.cheated ? 1 : 0;
+        const bCheated = b && b.cheated ? 1 : 0;
+        if (aCheated !== bCheated) return aCheated - bCheated;
+        return ((b && b.level) || 1) - ((a && a.level) || 1);
     }
 
     static loadHighScores() {
@@ -156,22 +194,20 @@ export default class GameStorage {
         return parsed
             .filter(item => item && typeof item.score === 'number')
             .slice(0, 5)
-            .map(item => ({
-                name: GameStorage.sanitizeHighScoreName(item.name),
-                score: Math.max(0, Math.floor(item.score)),
-                level: Math.max(1, Math.floor(item.level || 1)),
-            }));
+            .map(item => GameStorage.normalizeHighScoreEntry(item))
+            .sort(GameStorage.compareHighScores);
     }
 
-    static isHighScore(score, limit = 5) {
+    static isHighScore(score, limit = 5, cheated = false) {
         const numericScore = Math.max(0, Math.floor(score || 0));
         if (numericScore <= 0) return false;
         const scores = GameStorage.loadHighScores();
         if (scores.length < limit) return true;
-        return numericScore > scores[limit - 1].score;
+        const candidate = { score: numericScore, level: 1, cheated: Boolean(cheated) };
+        return GameStorage.compareHighScores(candidate, scores[limit - 1]) < 0;
     }
 
-    static recordHighScore(score, level = 1, name = 'DAVE') {
+    static recordHighScore(score, level = 1, name = 'DAVE', cheated = false) {
         const numericScore = Math.max(0, Math.floor(score || 0));
         if (numericScore <= 0) return GameStorage.loadHighScores();
         const scores = GameStorage.loadHighScores();
@@ -179,8 +215,9 @@ export default class GameStorage {
             name: GameStorage.sanitizeHighScoreName(name),
             score: numericScore,
             level: Math.max(1, Math.floor(typeof level === 'number' ? level : 1)),
+            cheated: Boolean(cheated),
         });
-        scores.sort((a, b) => b.score - a.score);
+        scores.sort(GameStorage.compareHighScores);
         const top5 = scores.slice(0, 5);
         GameStorage.writeJsonCookie(HIGH_SCORES_COOKIE, top5);
         return top5;

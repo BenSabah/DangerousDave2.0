@@ -114,7 +114,7 @@ export default class MainScreen extends PIXI.Container {
         this.enteringHighScore = Boolean(
             (this.options.gameOver || this.options.completed) &&
                 typeof this.options.score === 'number' &&
-                GameStorage.isHighScore(this.options.score)
+                GameStorage.isHighScore(this.options.score, 5, Boolean(this.options.cheated))
         );
 
         const width = appConfig.APP_WIDTH;
@@ -215,9 +215,10 @@ export default class MainScreen extends PIXI.Container {
             name: this.enteredName,
             score: Math.max(0, Math.floor(this.options.score || 0)),
             level: Math.max(1, Math.floor(entryLevel)),
+            cheated: Boolean(this.options.cheated),
             isNew: true,
         });
-        previewRows.sort((a, b) => b.score - a.score);
+        previewRows.sort(GameStorage.compareHighScores);
         return previewRows.slice(0, 5);
     }
 
@@ -252,7 +253,7 @@ export default class MainScreen extends PIXI.Container {
         hsTitle.position.set(Math.floor((width - hsTitle.textWidth) / 2), 96);
         this.statusContainer.addChild(hsTitle);
 
-        const hsHeader = new BitmapText(this.resources, 'SCORE   NAME  LEVEL', { font: 'white', tint: 0x55ffff });
+        const hsHeader = new BitmapText(this.resources, 'SCORE   NAME       LEVEL   CHEATED', { font: 'white', tint: 0x55ffff });
         hsHeader.position.set(Math.floor((width - hsHeader.textWidth) / 2), 106);
         this.statusContainer.addChild(hsHeader);
 
@@ -261,18 +262,22 @@ export default class MainScreen extends PIXI.Container {
             const row = scores[i];
             let displayName = String(row.name || '');
             if (row.isNew) {
-                const cursor = this.enteredName.length < 4 && this.cursorVisible ? '_' : '';
-                displayName = `${this.enteredName}${cursor}`.padEnd(4, ' ');
+                const cursor = this.enteredName.length < 8 && this.cursorVisible ? '_' : '';
+                displayName = `${this.enteredName}${cursor}`.padEnd(8, ' ');
             } else {
-                displayName = displayName.padEnd(4, ' ');
+                displayName = displayName.padEnd(8, ' ');
             }
-            const lineStr = `${String(row.score).padStart(5, '0')}   ${displayName}   ${String(
-                row.level
-            ).padStart(2, '0')}`;
+            const levelCol = ` ${String(row.level).padStart(2, '0')}  `;
+            const cheatedCol = row.cheated ? '   X   ' : '       ';
+            const lineStr = `${String(row.score).padStart(5, '0')}   ${displayName}   ${levelCol}   ${cheatedCol}`;
             const line = new BitmapText(this.resources, lineStr, {
                 font: 'white',
                 tint: row.isNew ? 0xffff55 : 0xffffff,
             });
+            const markIndex = row.cheated ? lineStr.lastIndexOf('X') : -1;
+            if (markIndex !== -1 && line.children[markIndex]) {
+                line.children[markIndex].tint = 0xff5555;
+            }
             line.position.set(Math.floor((width - line.textWidth) / 2), 116 + i * 10);
             this.statusContainer.addChild(line);
             if (row.isNew) {
@@ -284,9 +289,8 @@ export default class MainScreen extends PIXI.Container {
     commitHighScoreEntry() {
         if (!this.enteringHighScore) return;
         const baseName = (this.enteredName || '').trim().toUpperCase() || 'DAVE';
-        const finalName = this.options.cheated ? `${baseName}*-CHEATED` : baseName;
         const entryLevel = typeof this.options.level === 'number' ? this.options.level : 1;
-        GameStorage.recordHighScore(this.options.score, entryLevel, finalName);
+        GameStorage.recordHighScore(this.options.score, entryLevel, baseName, Boolean(this.options.cheated));
         this.enteringHighScore = false;
         this.renderStatusAndHighScores(appConfig.APP_WIDTH);
         if (this.startPrompt) {
@@ -338,7 +342,7 @@ export default class MainScreen extends PIXI.Container {
                 !event.metaKey &&
                 !event.altKey &&
                 /^[A-Za-z0-9 _-]$/.test(key) &&
-                this.enteredName.length < 4
+                this.enteredName.length < 8
             ) {
                 if (key === ' ' && this.enteredName.length === 0) return;
                 this.enteredName += key.toUpperCase();
