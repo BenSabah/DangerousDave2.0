@@ -135,13 +135,19 @@ export default class MainScreen extends PIXI.Container {
             this.addChild(fallbackTitle);
         }
 
-        const author = new BitmapText(resources, 'BY JOHN ROMERO', { font: 'white', tint: 0xffff55 });
-        author.position.set(Math.floor((width - author.textWidth) / 2), 51);
-        this.addChild(author);
+        const author1 = new BitmapText(resources, 'BY JOHN ROMERO (C) 1990 SOFTDISK, INC.', {
+            font: 'white',
+            tint: 0xffff55,
+        });
+        author1.position.set(Math.floor((width - author1.textWidth) / 2), 51);
+        this.addChild(author1);
 
-        const copy = new BitmapText(resources, '(C) 1990 SOFTDISK, INC.', { font: 'white', tint: 0x55ffff });
-        copy.position.set(Math.floor((width - copy.textWidth) / 2), 61);
-        this.addChild(copy);
+        const author2 = new BitmapText(resources, 'RECREATED BY BEN SABAH IN JS & PIXI', {
+            font: 'white',
+            tint: 0x55ffff,
+        });
+        author2.position.set(Math.floor((width - author2.textWidth) / 2), 61);
+        this.addChild(author2);
 
         if (this.options.gameOver || this.options.completed) {
             this.renderStatusAndHighScores(width);
