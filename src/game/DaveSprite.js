@@ -345,19 +345,154 @@ export default class DaveSprite extends PIXI.Container {
         return false;
     }
 
+    enterClimbingState(prevDir = null) {
+        this.onGround = false;
+        this.isClimbing = true;
+        this.isJumping = false;
+        this.isFalling = false;
+        if (prevDir !== null) {
+            this.prevInputDir = prevDir;
+        }
+        this.poseState = 'stand';
+        return false;
+    }
+
+    applyLandingPose() {
+        if (this.prevInputDir === DIR.UP || this.prevInputDir === DIR.DOWN || this.prevInputDir === DIR.NONE) {
+            this.poseState = 'stand';
+        } else if (
+            this.prevInputDir === DIR.UP_RIGHT ||
+            this.prevInputDir === DIR.RIGHT ||
+            this.prevInputDir === DIR.DOWN_RIGHT
+        ) {
+            this.facing = 1;
+            this.animFrameIndex = 1;
+            this.poseState = 'walk';
+        } else {
+            this.facing = -1;
+            this.animFrameIndex = 1;
+            this.poseState = 'walk';
+        }
+    }
+
+    stepSideOnGround(level, sound, dir, isRight) {
+        const sign = isRight ? 1 : -1;
+        const turnProbeX = isRight ? 13 : -2;
+        const wallProbeX = isRight ? 15 : -2;
+        const harmBodyX = isRight ? 13 : 0;
+        const footInnerX = isRight ? 5 : 2;
+        const footOuterX = isRight ? 11 : 8;
+        const harmFootX = isRight ? 9 : 2;
+        const reverseDir = isRight ? DIR.LEFT : DIR.RIGHT;
+
+        // 0x1b96 / 0x1cf8: quick turnaround step when reversing direction
+        if (this.prevInputDir === reverseDir && this.probeCollision(level, turnProbeX, 0) === 0) {
+            this.x += 2 * sign;
+        }
+        this.facing = sign;
+
+        if (this.probeCollision(level, wallProbeX, 0) === 1) {
+            this.prevInputDir = dir;
+            this.vx = 0;
+            if (sound) sound.playHitWall();
+            return false;
+        }
+        if (this.probeCollision(level, harmBodyX, 0) === 2) {
+            return this.triggerHarmfulDeath(level, sound);
+        }
+        if (this.probeCollision(level, footInnerX, 16) === 0 && this.probeCollision(level, footOuterX, 16) === 0) {
+            this.onGround = false;
+            this.isFalling = true;
+            this.y = (this.y + 1) & 0xff;
+            this.x += sign;
+            this.vx = sign;
+            this.vy = 1;
+            if (sound) sound.playFalling();
+            return false;
+        }
+        if (this.probeCollision(level, harmFootX, 16) === 2) {
+            return this.triggerHarmfulDeath(level, sound);
+        }
+
+        this.advanceStepAnimation(4, 2);
+        this.x += 2 * sign;
+        this.vx = 2 * sign;
+        this.poseState = 'walk';
+        this.scrollIfNeeded(level);
+        if (sound) sound.playWalk();
+        this.prevInputDir = dir;
+        return false;
+    }
+
+    stepSideFalling(level, dir, isRight) {
+        const sign = isRight ? 1 : -1;
+        const upperX = isRight ? 13 : -2;
+        const lowerX = isRight ? 15 : -4;
+        this.facing = sign;
+        const blocked = this.probeCollision(level, upperX, 6) === 1 || this.probeCollision(level, lowerX, 15) === 1;
+        if (blocked) {
+            this.prevInputDir = DIR.NONE;
+            this.vx = 0;
+        } else {
+            this.x += sign;
+            this.vx = sign;
+            this.animFrameIndex = 0;
+            this.poseState = 'walk';
+            this.prevInputDir = dir;
+            this.scrollIfNeeded(level);
+        }
+    }
+
+    stepSideJumping(level, sound, dir, isRight) {
+        const sign = isRight ? 1 : -1;
+        const climbX = isRight ? 13 : -2;
+        const wallUpperX = isRight ? 15 : -4;
+        const wallLowerX = isRight ? 13 : 0;
+        const harmUpperX = isRight ? 13 : -2;
+        const harmLowerX = isRight ? 13 : 2;
+
+        this.prevInputDir = dir;
+        this.facing = sign;
+        if (this.probeClimbable(level, climbX, -2)) {
+            return { climbed: true };
+        }
+        const blocked =
+            this.probeCollision(level, wallUpperX, 2) === 1 || this.probeCollision(level, wallLowerX, 15) === 1;
+        if (!blocked) {
+            if (this.probeCollision(level, harmUpperX, 2) === 2 || this.probeCollision(level, harmLowerX, 13) === 2) {
+                return { died: this.triggerHarmfulDeath(level, sound) };
+            }
+            this.x += 2 * sign;
+            this.vx = 2 * sign;
+            this.poseState = 'jump';
+            this.scrollIfNeeded(level);
+        } else {
+            this.vx = 0;
+        }
+        return { climbed: false, died: false };
+    }
+
+    stepSideJetpack(level, sound, isRight) {
+        const sign = isRight ? 1 : -1;
+        const probeX = isRight ? 13 : -2;
+        this.facing = sign;
+        const probe = this.probeCollision(level, probeX, 4) | this.probeCollision(level, probeX, 12);
+        if ((probe & 2) === 2) return this.triggerHarmfulDeath(level, sound);
+        if ((probe & 1) === 0) {
+            this.x += sign;
+            this.jetpackFacing = sign;
+            this.scrollIfNeeded(level);
+        }
+        return false;
+    }
+
     stepGroundTick(dir, level, allowWarpTopExit, sound) {
         if (dir === DIR.UP) {
             // 0x1e61: check climbable tile 2px above head center
             if (this.probeClimbable(level, 6, -2)) {
-                this.onGround = false;
-                this.isClimbing = true;
-                this.isJumping = false;
-                this.isFalling = false;
-                this.prevInputDir = dir;
-                this.poseState = 'stand';
                 this.vx = 0;
                 this.vy = 0;
-                return false;
+                return this.enterClimbingState(dir);
             }
             return this.beginJump(dir, sound);
         }
@@ -366,90 +501,8 @@ export default class DaveSprite extends PIXI.Container {
             return this.beginJump(dir, sound);
         }
 
-        if (dir === DIR.LEFT) {
-            // 0x1b96: quick turnaround step when reversing from right
-            if (this.prevInputDir === DIR.RIGHT && this.probeCollision(level, -2, 0, allowWarpTopExit) === 0) {
-                this.x -= 2;
-            }
-            this.facing = -1;
-
-            if (this.probeCollision(level, -2, 0, allowWarpTopExit) === 1) {
-                this.prevInputDir = dir;
-                this.vx = 0;
-                if (sound) sound.playHitWall();
-                return false;
-            }
-            if (this.probeCollision(level, 0, 0, allowWarpTopExit) === 2) {
-                return this.triggerHarmfulDeath(level, sound);
-            }
-            if (
-                this.probeCollision(level, 2, 16, allowWarpTopExit) === 0 &&
-                this.probeCollision(level, 8, 16, allowWarpTopExit) === 0
-            ) {
-                this.onGround = false;
-                this.isFalling = true;
-                this.y = (this.y + 1) & 0xff;
-                this.x -= 1;
-                this.vx = -1;
-                this.vy = 1;
-                if (sound) sound.playFalling();
-                return false;
-            }
-            if (this.probeCollision(level, 2, 16, allowWarpTopExit) === 2) {
-                return this.triggerHarmfulDeath(level, sound);
-            }
-
-            this.advanceStepAnimation(4, 2);
-            this.x -= 2;
-            this.vx = -2;
-            this.poseState = 'walk';
-            this.scrollIfNeeded(level);
-            if (sound) sound.playWalk();
-            this.prevInputDir = dir;
-            return false;
-        }
-
-        if (dir === DIR.RIGHT) {
-            // 0x1cf8: quick turnaround step when reversing from left
-            if (this.prevInputDir === DIR.LEFT && this.probeCollision(level, 13, 0, allowWarpTopExit) === 0) {
-                this.x += 2;
-            }
-            this.facing = 1;
-
-            if (this.probeCollision(level, 15, 0, allowWarpTopExit) === 1) {
-                this.prevInputDir = dir;
-                this.vx = 0;
-                if (sound) sound.playHitWall();
-                return false;
-            }
-            if (this.probeCollision(level, 13, 0, allowWarpTopExit) === 2) {
-                return this.triggerHarmfulDeath(level, sound);
-            }
-            if (
-                this.probeCollision(level, 5, 16, allowWarpTopExit) === 0 &&
-                this.probeCollision(level, 11, 16, allowWarpTopExit) === 0
-            ) {
-                this.onGround = false;
-                this.isFalling = true;
-                this.y = (this.y + 1) & 0xff;
-                this.x += 1;
-                this.vx = 1;
-                this.vy = 1;
-                if (sound) sound.playFalling();
-                return false;
-            }
-            if (this.probeCollision(level, 9, 16, allowWarpTopExit) === 2) {
-                return this.triggerHarmfulDeath(level, sound);
-            }
-
-            this.advanceStepAnimation(4, 2);
-            this.x += 2;
-            this.vx = 2;
-            this.poseState = 'walk';
-            this.scrollIfNeeded(level);
-            if (sound) sound.playWalk();
-            this.prevInputDir = dir;
-            return false;
+        if (dir === DIR.LEFT || dir === DIR.RIGHT) {
+            return this.stepSideOnGround(level, sound, dir, dir === DIR.RIGHT);
         }
 
         this.vx = 0;
@@ -477,47 +530,14 @@ export default class DaveSprite extends PIXI.Container {
 
     stepFallingTick(dir, level, allowWarpTopExit, sound) {
         if (dir === DIR.LEFT || dir === DIR.UP_LEFT || dir === DIR.DOWN_LEFT) {
-            this.facing = -1;
-            const blocked =
-                this.probeCollision(level, -2, 6, allowWarpTopExit) === 1 ||
-                this.probeCollision(level, -4, 15, allowWarpTopExit) === 1;
-            if (blocked) {
-                this.prevInputDir = DIR.NONE;
-                this.vx = 0;
-            } else {
-                this.x -= 1;
-                this.vx = -1;
-                this.animFrameIndex = 0;
-                this.poseState = 'walk';
-                this.prevInputDir = dir;
-                this.scrollIfNeeded(level);
-            }
+            this.stepSideFalling(level, dir, false);
         } else if (dir === DIR.RIGHT || dir === DIR.UP_RIGHT || dir === DIR.DOWN_RIGHT) {
-            this.facing = 1;
-            const blocked =
-                this.probeCollision(level, 13, 6, allowWarpTopExit) === 1 ||
-                this.probeCollision(level, 15, 15, allowWarpTopExit) === 1;
-            if (blocked) {
-                this.prevInputDir = DIR.NONE;
-                this.vx = 0;
-            } else {
-                this.x += 1;
-                this.vx = 1;
-                this.animFrameIndex = 0;
-                this.poseState = 'walk';
-                this.prevInputDir = dir;
-                this.scrollIfNeeded(level);
-            }
+            this.stepSideFalling(level, dir, true);
         } else {
             this.prevInputDir = dir;
             this.vx = 0;
             if (dir === DIR.UP && this.probeClimbable(level, 6, 4)) {
-                this.isFalling = false;
-                this.isClimbing = true;
-                this.isJumping = false;
-                this.onGround = false;
-                this.poseState = 'stand';
-                return false;
+                return this.enterClimbingState();
             }
         }
 
@@ -544,78 +564,19 @@ export default class DaveSprite extends PIXI.Container {
         this.y = Math.floor((this.y + 1) / blockSize) * blockSize;
         this.vy = 0;
         if (sound) sound.stop();
-
-        if (this.prevInputDir === DIR.UP || this.prevInputDir === DIR.DOWN || this.prevInputDir === DIR.NONE) {
-            this.poseState = 'stand';
-        } else if (this.prevInputDir === DIR.UP_RIGHT || this.prevInputDir === DIR.RIGHT || this.prevInputDir === DIR.DOWN_RIGHT) {
-            this.facing = 1;
-            this.animFrameIndex = 1;
-            this.poseState = 'walk';
-        } else {
-            this.facing = -1;
-            this.animFrameIndex = 1;
-            this.poseState = 'walk';
-        }
+        this.applyLandingPose();
         return false;
     }
 
     stepJumpingTick(dir, level, allowWarpTopExit, sound) {
         if (dir === DIR.LEFT || dir === DIR.UP_LEFT) {
-            this.prevInputDir = dir;
-            this.facing = -1;
-            if (this.probeClimbable(level, -2, -2)) {
-                this.isJumping = false;
-                this.isClimbing = true;
-                this.isFalling = false;
-                this.onGround = false;
-                this.poseState = 'stand';
-                return false;
-            }
-            const blocked =
-                this.probeCollision(level, -4, 2, allowWarpTopExit) === 1 ||
-                this.probeCollision(level, 0, 15, allowWarpTopExit) === 1;
-            if (!blocked) {
-                if (
-                    this.probeCollision(level, -2, 2, allowWarpTopExit) === 2 ||
-                    this.probeCollision(level, 2, 13, allowWarpTopExit) === 2
-                ) {
-                    return this.triggerHarmfulDeath(level, sound);
-                }
-                this.x -= 2;
-                this.vx = -2;
-                this.poseState = 'jump';
-                this.scrollIfNeeded(level);
-            } else {
-                this.vx = 0;
-            }
+            const side = this.stepSideJumping(level, sound, dir, false);
+            if (side.climbed) return this.enterClimbingState();
+            if (side.died) return true;
         } else if (dir === DIR.RIGHT || dir === DIR.UP_RIGHT) {
-            this.prevInputDir = dir;
-            this.facing = 1;
-            if (this.probeClimbable(level, 13, -2)) {
-                this.isJumping = false;
-                this.isClimbing = true;
-                this.isFalling = false;
-                this.onGround = false;
-                this.poseState = 'stand';
-                return false;
-            }
-            const blocked =
-                this.probeCollision(level, 15, 2, allowWarpTopExit) === 1 ||
-                this.probeCollision(level, 13, 15, allowWarpTopExit) === 1;
-            if (!blocked) {
-                if (
-                    this.probeCollision(level, 13, 2, allowWarpTopExit) === 2 ||
-                    this.probeCollision(level, 13, 13, allowWarpTopExit) === 2
-                ) {
-                    return this.triggerHarmfulDeath(level, sound);
-                }
-                this.x += 2;
-                this.vx = 2;
-                this.poseState = 'jump';
-                this.scrollIfNeeded(level);
-            } else {
-                this.vx = 0;
-            }
+            const side = this.stepSideJumping(level, sound, dir, true);
+            if (side.climbed) return this.enterClimbingState();
+            if (side.died) return true;
         } else {
             this.prevInputDir = dir;
             this.vx = 0;
@@ -625,12 +586,7 @@ export default class DaveSprite extends PIXI.Container {
                 JUMP_CURVE[this.jumpCurveIndex] <= 0 &&
                 this.probeClimbable(level, 6, -2)
             ) {
-                this.isJumping = false;
-                this.isClimbing = true;
-                this.isFalling = false;
-                this.onGround = false;
-                this.poseState = 'stand';
-                return false;
+                return this.enterClimbingState();
             }
         }
 
@@ -655,21 +611,7 @@ export default class DaveSprite extends PIXI.Container {
                 this.onGround = true;
                 this.y = Math.floor((this.y + dy) / blockSize) * blockSize;
                 this.vy = 0;
-                if (this.prevInputDir === DIR.UP || this.prevInputDir === DIR.DOWN || this.prevInputDir === DIR.NONE) {
-                    this.poseState = 'stand';
-                } else if (
-                    this.prevInputDir === DIR.UP_RIGHT ||
-                    this.prevInputDir === DIR.RIGHT ||
-                    this.prevInputDir === DIR.DOWN_RIGHT
-                ) {
-                    this.facing = 1;
-                    this.animFrameIndex = 1;
-                    this.poseState = 'walk';
-                } else {
-                    this.facing = -1;
-                    this.animFrameIndex = 1;
-                    this.poseState = 'walk';
-                }
+                this.applyLandingPose();
                 this.jumpCurveIndex += 1;
                 return false;
             }
@@ -698,27 +640,14 @@ export default class DaveSprite extends PIXI.Container {
     }
 
     stepClimbingTick(dir, level, allowWarpTopExit, sound) {
-        if (dir === DIR.UP_RIGHT) {
+        if (dir === DIR.UP_RIGHT || dir === DIR.UP_LEFT) {
+            const sign = dir === DIR.UP_RIGHT ? 1 : -1;
             this.isClimbing = false;
             this.isJumping = true;
             this.jumpCurveIndex = 0;
-            this.x += 2;
+            this.x += 2 * sign;
             this.y -= 2;
-            this.facing = 1;
-            this.prevInputDir = dir;
-            this.poseState = 'jump';
-            this.scrollIfNeeded(level);
-            if (sound) sound.playJump();
-            return false;
-        }
-
-        if (dir === DIR.UP_LEFT) {
-            this.isClimbing = false;
-            this.isJumping = true;
-            this.jumpCurveIndex = 0;
-            this.x -= 2;
-            this.y -= 2;
-            this.facing = -1;
+            this.facing = sign;
             this.prevInputDir = dir;
             this.poseState = 'jump';
             this.scrollIfNeeded(level);
@@ -762,28 +691,13 @@ export default class DaveSprite extends PIXI.Container {
             return false;
         }
 
-        if (dir === DIR.LEFT) {
-            this.facing = -1;
-            if (this.probeClimbable(level, 0, 8)) {
-                this.x -= 2;
-                this.vx = -2;
-                this.advanceStepAnimation(4, 2);
-                this.poseState = 'climb';
-                this.scrollIfNeeded(level);
-                if (sound) sound.playWalk();
-            } else {
-                this.isClimbing = false;
-                this.isFalling = true;
-            }
-            this.prevInputDir = dir;
-            return false;
-        }
-
-        if (dir === DIR.RIGHT) {
-            this.facing = 1;
-            if (this.probeClimbable(level, 13, 8)) {
-                this.x += 2;
-                this.vx = 2;
+        if (dir === DIR.LEFT || dir === DIR.RIGHT) {
+            const isRight = dir === DIR.RIGHT;
+            const sign = isRight ? 1 : -1;
+            this.facing = sign;
+            if (this.probeClimbable(level, isRight ? 13 : 0, 8)) {
+                this.x += 2 * sign;
+                this.vx = 2 * sign;
                 this.advanceStepAnimation(4, 2);
                 this.poseState = 'climb';
                 this.scrollIfNeeded(level);
@@ -827,10 +741,8 @@ export default class DaveSprite extends PIXI.Container {
                 this.probeCollision(level, 2, -1, allowWarpTopExit) |
                 this.probeCollision(level, 11, -1, allowWarpTopExit);
             if ((probe & 2) === 2) return this.triggerHarmfulDeath(level, sound);
-            if ((probe & 1) === 0) {
-                if (this.y > 0) {
-                    this.y -= 1;
-                }
+            if ((probe & 1) === 0 && this.y > 0) {
+                this.y -= 1;
             }
         } else if (dir === DIR.DOWN) {
             const probe =
@@ -847,28 +759,8 @@ export default class DaveSprite extends PIXI.Container {
                     this.poseState = 'stand';
                 }
             }
-        } else if (dir === DIR.LEFT) {
-            this.facing = -1;
-            const probe =
-                this.probeCollision(level, -2, 4, allowWarpTopExit) |
-                this.probeCollision(level, -2, 12, allowWarpTopExit);
-            if ((probe & 2) === 2) return this.triggerHarmfulDeath(level, sound);
-            if ((probe & 1) === 0) {
-                this.x -= 1;
-                this.jetpackFacing = -1;
-                this.scrollIfNeeded(level);
-            }
-        } else if (dir === DIR.RIGHT) {
-            this.facing = 1;
-            const probe =
-                this.probeCollision(level, 13, 4, allowWarpTopExit) |
-                this.probeCollision(level, 13, 12, allowWarpTopExit);
-            if ((probe & 2) === 2) return this.triggerHarmfulDeath(level, sound);
-            if ((probe & 1) === 0) {
-                this.x += 1;
-                this.jetpackFacing = 1;
-                this.scrollIfNeeded(level);
-            }
+        } else if (dir === DIR.LEFT || dir === DIR.RIGHT) {
+            if (this.stepSideJetpack(level, sound, dir === DIR.RIGHT)) return true;
         }
 
         this.advanceStepAnimation(this.textures.jetpack.length, 4);
@@ -927,10 +819,15 @@ export default class DaveSprite extends PIXI.Container {
         if (!collectables.length) return;
 
         const daveBox = this.getInteractionBox();
+        const candidates =
+            typeof level.getTilesInBox === 'function' && level.tileGrid && level.tileGrid.length
+                ? level.getTilesInBox(daveBox)
+                : collectables;
         const collected = [];
-        for (let i = 0; i < collectables.length; i++) {
-            if (Utils.rectsOverlap(daveBox, collectables[i].getHitbox())) {
-                collected.push(collectables[i]);
+        for (let i = 0; i < candidates.length; i++) {
+            const tile = candidates[i];
+            if (tile.collectable && !tile.portal && Utils.rectsOverlap(daveBox, tile.getHitbox())) {
+                collected.push(tile);
             }
         }
 
@@ -973,15 +870,7 @@ export default class DaveSprite extends PIXI.Container {
     }
 
     syncDebugVisual(enabled = isDebugMode(), lineWidth = 1, color = 0xffffff) {
-        if (this.debugGraphic) {
-            if (this.debugGraphic.parent) {
-                this.debugGraphic.parent.removeChild(this.debugGraphic);
-            }
-            if (typeof this.debugGraphic.destroy === 'function') {
-                this.debugGraphic.destroy();
-            }
-            this.debugGraphic = null;
-        }
+        this.debugGraphic = Utils.destroyChild(this, this.debugGraphic);
         if (enabled) {
             const graphics = new PIXI.Graphics();
             graphics.lineStyle(lineWidth, color);

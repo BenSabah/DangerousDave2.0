@@ -28,6 +28,7 @@ export default class MyModel {
         this.jetpackKey = settings.jetpackKey;
         this.colorScheme = settings.colorScheme || COLOR_SCHEMES[0];
         this.colorSchemeTarget = null;
+        this.colorSchemeFilters = {};
         setDebugMode(this.debugMode);
         this.paused = false;
         this.scoreListeners = [];
@@ -189,8 +190,13 @@ export default class MyModel {
     }
 
     setJetpackFuel(fuel) {
-        this.jetpackFuel = Math.max(0, Math.min(100, fuel));
-        this.jetpackListeners.forEach(listener => listener(this.hasJetpack, Math.floor(this.jetpackFuel)));
+        const nextFuel = Math.max(0, Math.min(100, fuel));
+        const prevDisplayed = Math.floor(this.jetpackFuel);
+        const nextDisplayed = Math.floor(nextFuel);
+        this.jetpackFuel = nextFuel;
+        if (nextDisplayed !== prevDisplayed) {
+            this.jetpackListeners.forEach(listener => listener(this.hasJetpack, nextDisplayed));
+        }
     }
 
     isInfiniteJetpack() {
@@ -286,11 +292,15 @@ export default class MyModel {
         if (typeof PIXI === 'undefined' || !PIXI.filters || typeof PIXI.filters.ColorMatrixFilter !== 'function') {
             return;
         }
-        const filter = new PIXI.filters.ColorMatrixFilter();
-        if (normalized === 'grey-scale') {
-            filter.desaturate();
-        } else if (normalized === 'high-contrast') {
-            filter.contrast(0.75, false);
+        let filter = this.colorSchemeFilters[normalized];
+        if (!filter) {
+            filter = new PIXI.filters.ColorMatrixFilter();
+            if (normalized === 'grey-scale') {
+                filter.desaturate();
+            } else if (normalized === 'high-contrast') {
+                filter.contrast(0.75, false);
+            }
+            this.colorSchemeFilters[normalized] = filter;
         }
         this.colorSchemeTarget.filters = [filter];
     }
