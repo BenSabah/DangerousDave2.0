@@ -1,5 +1,16 @@
 const HtmlWebPackPlugin = require("html-webpack-plugin");
 const CopyPlugin = require('copy-webpack-plugin');
+const { stampAllImages } = require('./scripts/stampImageComments');
+
+class StampImagesPlugin {
+    apply(compiler) {
+        const runStamp = () => {
+            stampAllImages(__dirname);
+        };
+        compiler.hooks.beforeRun.tap('StampImagesPlugin', runStamp);
+        compiler.hooks.watchRun.tap('StampImagesPlugin', runStamp);
+    }
+}
 
 module.exports = {
     module: {
@@ -22,6 +33,8 @@ module.exports = {
     devtool: 'source-map',
 
     plugins: [
+        new StampImagesPlugin(),
+
         new HtmlWebPackPlugin({
             template: "./index.html",
             filename: "./index.html"
