@@ -1,6 +1,5 @@
 import * as PIXI from 'pixi.js';
 import {
-    FONTS,
     GREEN_FONT_GLYPHS,
     WHITE_FONT_GLYPHS,
     BLACK_FONT_GLYPHS,
@@ -67,10 +66,14 @@ export default class BitmapText extends PIXI.Container {
 
         const cfg = FONT_CONFIG[this.fontName];
         const images = this.resources && this.resources.images ? this.resources.images : null;
+        const spaceKey = cfg.glyphs[' '];
         for (let i = 0; i < normalized.length; i++) {
             const char = normalized[i];
             const glyphKey = cfg.glyphs[char];
-            const texture = glyphKey && images && images[glyphKey] ? images[glyphKey].texture : null;
+            const texture =
+                (glyphKey && images && images[glyphKey] && images[glyphKey].texture) ||
+                (spaceKey && images && images[spaceKey] && images[spaceKey].texture) ||
+                null;
 
             if (texture) {
                 const sprite = new PIXI.Sprite(texture);
@@ -78,14 +81,6 @@ export default class BitmapText extends PIXI.Container {
                 const offsetX = cfg.offsets[char] || 0;
                 sprite.position.set(i * cfg.width + offsetX, 0);
                 this.addChild(sprite);
-            } else if (char !== ' ') {
-                const fallback = new PIXI.Text(char, {
-                    fontFamily: `"${FONTS.BALOO_THAMBI}", monospace`,
-                    fontSize: this.fontName === 'green' ? 11 : 7,
-                    fill: this.fontName === 'black' ? '#000000' : '#ffffff',
-                });
-                fallback.position.set(i * cfg.width, 0);
-                this.addChild(fallback);
             }
         }
 
