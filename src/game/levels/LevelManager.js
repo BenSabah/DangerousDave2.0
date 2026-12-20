@@ -1,4 +1,4 @@
-import { isDebugMode, LEVELS } from '../Constants';
+import { LEVELS } from '../Constants';
 import GameStorage from '../GameStorage';
 import MainScreen from '../MainScreen';
 import LastScreen from '../LastScreen';
@@ -17,10 +17,7 @@ export default class LevelManager {
         }
     }
 
-    getInitialLevelId(isDebug = isDebugMode()) {
-        if (isDebug) {
-            return 'test';
-        }
+    getInitialLevelId() {
         return GameStorage.loadGameData().level || 1;
     }
 
@@ -189,7 +186,7 @@ export default class LevelManager {
 
     startFromMainScreen() {
         this.clearMainScreen();
-        return this.loadLevel(this.getInitialLevelId(isDebugMode()));
+        return this.loadLevel(this.getInitialLevelId());
     }
 
     async nextLevel() {

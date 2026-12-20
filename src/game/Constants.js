@@ -21,7 +21,6 @@ export const LEVELS = {
     LEVEL_8: 8,
     LEVEL_9: 9,
     LEVEL_10: 10,
-    LEVEL_TEST: 'test',
     LAST_SCREEN: 'last',
 };
 

@@ -1,14 +1,15 @@
 import FontLoader from '../loaders/FontLoader';
 import AssetsLoader from '../loaders/AssetsLoader';
 import { Resources } from '../config/resources';
-import { isDebugMode } from '../game/Constants';
 import LevelManager from '../game/levels/LevelManager';
 import CheatScreen from '../game/CheatScreen';
+import ControlPanelScreen from '../game/ControlPanelScreen';
 import FunctionKeyController from '../game/ui/FunctionKeyController';
 
 export default class Initializer {
     constructor(appContainer, app, model) {
         this.cheatScreen = null;
+        this.controlPanel = null;
         this.functionKeys = null;
         this.onBeforeUnload = () => this.destroy();
 
@@ -24,16 +25,20 @@ export default class Initializer {
                 model.setColorSchemeTarget(appContainer);
             }
             const levelManager = new LevelManager(appContainer, Resources, model);
+            this.controlPanel = new ControlPanelScreen(model, levelManager, appContainer, Resources);
             this.cheatScreen = new CheatScreen(model, levelManager, appContainer, Resources);
-            this.functionKeys = new FunctionKeyController(appContainer, Resources, model, levelManager, this.cheatScreen);
+            this.functionKeys = new FunctionKeyController(
+                appContainer,
+                Resources,
+                model,
+                levelManager,
+                this.cheatScreen,
+                this.controlPanel
+            );
             if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
                 window.addEventListener('beforeunload', this.onBeforeUnload);
             }
-            if (isDebugMode()) {
-                levelManager.loadLevel('test').catch(err => console.error('Failed to load test level:', err));
-            } else {
-                levelManager.showMainScreen();
-            }
+            levelManager.showMainScreen();
         });
     }
 
@@ -48,6 +53,10 @@ export default class Initializer {
         if (this.cheatScreen) {
             this.cheatScreen.destroy();
             this.cheatScreen = null;
+        }
+        if (this.controlPanel) {
+            this.controlPanel.destroy();
+            this.controlPanel = null;
         }
     }
 }
