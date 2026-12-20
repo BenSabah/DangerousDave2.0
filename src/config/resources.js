@@ -154,6 +154,7 @@ export const images = [
     { name: 'jetpackBarPiece', url: './resources/images/other/jetpack_bar_piece.png' },
     { name: 'cursorArrow', url: './resources/images/other/cursor_arrow.png' },
     { name: 'soundSpeaker', url: './resources/images/other/sound_speaker.png' },
+    { name: 'clearData', url: './resources/images/other/clear_data.png' },
     { name: 'arrow', url: './resources/images/other/arrow.png' },
     { name: 'warpLogo', url: './resources/images/other/WARP.png' },
     { name: 'zoneLogo', url: './resources/images/other/ZONE.png' },

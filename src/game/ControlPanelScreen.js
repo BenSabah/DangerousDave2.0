@@ -1,6 +1,6 @@
 import * as PIXI from 'pixi.js';
 import { isDebugMode } from './Constants';
-import { COLOR_SCHEMES } from './GameStorage';
+import GameStorage, { COLOR_SCHEMES, DEFAULT_SETTINGS } from './GameStorage';
 import OptionDialog from './ui/OptionDialog';
 
 const SCHEME_LABELS = {
@@ -10,9 +10,11 @@ const SCHEME_LABELS = {
 };
 
 const SETTINGS_COL_X = [138, 206, 274];
+const DATA_COL_X = [144, 246];
+const ROW_Y = [44, 81, 120];
 
 /**
- * Retro Pixi Control Panel (F2) holding Color Scheme, Sound, and Debug Mode settings.
+ * Retro Pixi Control Panel (F2) holding Settings, Data reset/clear options, and Save/Cancel.
  */
 export default class ControlPanelScreen extends OptionDialog {
     constructor(model, levelManager, appContainer = null, resources = null) {
@@ -26,6 +28,8 @@ export default class ControlPanelScreen extends OptionDialog {
             colorScheme: currentColorScheme,
             soundEnabled: this.model.isSoundEnabled(),
             debugMode: isDebugMode(),
+            resetGame: false,
+            clearData: false,
         };
     }
 
@@ -83,7 +87,7 @@ export default class ControlPanelScreen extends OptionDialog {
         return [
             {
                 label: 'SETTINGS:',
-                y: 54,
+                y: ROW_Y[0],
                 colX: SETTINGS_COL_X,
                 cardWidth: 60,
                 options: [
@@ -121,7 +125,37 @@ export default class ControlPanelScreen extends OptionDialog {
                     },
                 ],
             },
-            this.createActionRow(96, 118, 202),
+            {
+                label: 'DATA:',
+                y: ROW_Y[1],
+                colX: DATA_COL_X,
+                cardWidth: 92,
+                options: [
+                    {
+                        id: 'reset-game',
+                        key: 'door',
+                        label: 'RESET GAME',
+                        toggle: true,
+                        active: pending.resetGame,
+                        activate: () => {
+                            this.pending.resetGame = !this.pending.resetGame;
+                            this.render();
+                        },
+                    },
+                    {
+                        id: 'clear-data',
+                        key: 'clearData',
+                        label: 'CLEAR DATA',
+                        toggle: true,
+                        active: pending.clearData,
+                        activate: () => {
+                            this.pending.clearData = !this.pending.clearData;
+                            this.render();
+                        },
+                    },
+                ],
+            },
+            this.createActionRow(ROW_Y[2], 118, 202),
         ];
     }
 
@@ -138,11 +172,11 @@ export default class ControlPanelScreen extends OptionDialog {
     render() {
         this.renderOptionGrid({
             innerCols: 36,
-            innerRows: 15,
+            innerRows: 18,
             titleText: 'CONTROL PANEL',
             rows: this.getRows(),
             footerLines: ['ARROWS: MOVE   SPACE/ENTER: SELECT', 'ESC: CANCEL'],
-            footerY: 126,
+            footerY: 151,
         });
     }
 
@@ -153,6 +187,30 @@ export default class ControlPanelScreen extends OptionDialog {
         }
         const pending = { ...this.pending };
 
+        if (pending.clearData) {
+            GameStorage.clearAllData();
+            if (this.model) {
+                this.model.resetProgress();
+                this.model.setColorScheme(DEFAULT_SETTINGS.colorScheme);
+                if (this.model.isSoundEnabled() !== DEFAULT_SETTINGS.soundEnabled) {
+                    this.model.setSoundEnabled(DEFAULT_SETTINGS.soundEnabled);
+                }
+                this.applyDebugPreview(false);
+            }
+            GameStorage.clearAllData();
+            this.hideOverlay();
+            if (this.levelManager) {
+                if (this.levelManager.mainScreen && typeof this.levelManager.showMainScreen === 'function') {
+                    this.levelManager.showMainScreen();
+                } else {
+                    Promise.resolve(this.levelManager.loadLevel(1)).catch(err => {
+                        console.error('Failed to reload level after clearing data:', err);
+                    });
+                }
+            }
+            return;
+        }
+
         if (this.model) {
             this.model.setColorScheme(pending.colorScheme);
         }
@@ -160,6 +218,21 @@ export default class ControlPanelScreen extends OptionDialog {
             this.model.setSoundEnabled(pending.soundEnabled);
         }
         this.applyDebugPreview(pending.debugMode);
+
+        if (pending.resetGame) {
+            if (this.model) {
+                this.model.resetProgress();
+                this.applyDebugPreview(pending.debugMode);
+            }
+            this.hideOverlay();
+            if (this.levelManager && (!this.levelManager.mainScreen || this.model.getCurrentLevel())) {
+                Promise.resolve(this.levelManager.loadLevel(1)).catch(err => {
+                    console.error('Failed to reset game to level 1:', err);
+                });
+            }
+            return;
+        }
+
         this.model.persist();
         this.hideOverlay();
     }
