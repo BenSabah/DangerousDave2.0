@@ -21,8 +21,7 @@ export default class ControlPanelScreen extends OptionDialog {
     }
 
     snapshotState() {
-        const currentColorScheme =
-            this.model && typeof this.model.getColorScheme === 'function' ? this.model.getColorScheme() : COLOR_SCHEMES[0];
+        const currentColorScheme = this.model ? this.model.getColorScheme() : COLOR_SCHEMES[0];
         return {
             colorScheme: currentColorScheme,
             soundEnabled: this.model.isSoundEnabled(),
@@ -32,9 +31,7 @@ export default class ControlPanelScreen extends OptionDialog {
 
     onCancelled() {
         if (this.initial && this.model) {
-            if (typeof this.model.applyColorScheme === 'function') {
-                this.model.applyColorScheme(this.initial.colorScheme);
-            }
+            this.model.applyColorScheme(this.initial.colorScheme);
             this.applyDebugPreview(this.initial.debugMode);
         }
     }
@@ -43,7 +40,7 @@ export default class ControlPanelScreen extends OptionDialog {
         if (!this.model) return;
         this.model.setDebugMode(enabled);
         const currentLevel = this.model.getCurrentLevel();
-        if (currentLevel && typeof currentLevel.syncDebugVisuals === 'function') {
+        if (currentLevel) {
             currentLevel.syncDebugVisuals(enabled);
         }
     }
@@ -54,7 +51,7 @@ export default class ControlPanelScreen extends OptionDialog {
         const nextScheme = COLOR_SCHEMES[(idx + 1) % COLOR_SCHEMES.length];
         this.pending.colorScheme = nextScheme;
         // Previews live immediately; reverted in onCancelled() if closed without OK
-        if (this.model && typeof this.model.applyColorScheme === 'function') {
+        if (this.model) {
             this.model.applyColorScheme(nextScheme);
         }
         this.render();
@@ -144,7 +141,7 @@ export default class ControlPanelScreen extends OptionDialog {
             innerRows: 15,
             titleText: 'CONTROL PANEL',
             rows: this.getRows(),
-            footerLines: ['ARROWS: MOVE   SPACE: SELECT', 'ESC: CANCEL'],
+            footerLines: ['ARROWS: MOVE   SPACE/ENTER: SELECT', 'ESC: CANCEL'],
             footerY: 126,
         });
     }
@@ -156,16 +153,14 @@ export default class ControlPanelScreen extends OptionDialog {
         }
         const pending = { ...this.pending };
 
-        if (this.model && typeof this.model.setColorScheme === 'function') {
+        if (this.model) {
             this.model.setColorScheme(pending.colorScheme);
         }
         if (pending.soundEnabled !== this.model.isSoundEnabled()) {
             this.model.setSoundEnabled(pending.soundEnabled);
         }
         this.applyDebugPreview(pending.debugMode);
-        if (typeof this.model.persist === 'function') {
-            this.model.persist();
-        }
+        this.model.persist();
         this.hideOverlay();
     }
 }

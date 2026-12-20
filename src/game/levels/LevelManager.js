@@ -12,7 +12,7 @@ export default class LevelManager {
         this.mainScreen = null;
         this.warpScreen = null;
         this.lastScreen = null;
-        if (this.model && typeof this.model.setLevelManager === 'function') {
+        if (this.model) {
             this.model.setLevelManager(this);
         }
     }
@@ -155,15 +155,13 @@ export default class LevelManager {
 
     showLastScreen() {
         const finalScore = this.model.getScore();
-        const cheated = typeof this.model.hasCheated === 'function' && this.model.hasCheated();
-        const playerName = cheated ? 'DAVE*-CHEATED' : 'DAVE';
-        GameStorage.recordHighScore(finalScore, 10, playerName);
+        const cheated = Boolean(this.model && this.model.hasCheated());
         this.clearCurrentLevel();
         this.clearScreens();
 
         this.lastScreen = new LastScreen(this.resources, this.model, () => {
             this.model.resetProgress();
-            this.showMainScreen({ completed: true, score: finalScore });
+            this.showMainScreen({ completed: true, score: finalScore, level: 10, cheated });
         });
         this.appContainer.addChild(this.lastScreen);
         if (typeof document !== 'undefined') {

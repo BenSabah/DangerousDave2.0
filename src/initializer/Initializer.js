@@ -21,7 +21,7 @@ export default class Initializer {
             appContainer.interactive = true;
             appContainer.sortableChildren = true;
             app.stage.addChild(appContainer);
-            if (model && typeof model.setColorSchemeTarget === 'function') {
+            if (model) {
                 model.setColorSchemeTarget(appContainer);
             }
             const levelManager = new LevelManager(appContainer, Resources, model);

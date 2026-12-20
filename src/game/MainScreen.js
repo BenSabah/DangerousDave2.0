@@ -105,6 +105,17 @@ export default class MainScreen extends PIXI.Container {
         this.options = options || {};
         this.started = false;
         this.logoSprite = null;
+        this.enteredName = '';
+        this.cursorVisible = true;
+        this.cursorTimer = 0;
+        this.statusContainer = new PIXI.Container();
+        this.startPrompt = null;
+        this.highScoreCursorText = null;
+        this.enteringHighScore = Boolean(
+            (this.options.gameOver || this.options.completed) &&
+                typeof this.options.score === 'number' &&
+                GameStorage.isHighScore(this.options.score)
+        );
 
         const width = appConfig.APP_WIDTH;
         const height = appConfig.APP_HEIGHT;
@@ -150,6 +161,7 @@ export default class MainScreen extends PIXI.Container {
         this.addChild(author2);
 
         if (this.options.gameOver || this.options.completed) {
+            this.addChild(this.statusContainer);
             this.renderStatusAndHighScores(width);
         } else {
             this.renderTitleCastle(width);
@@ -159,12 +171,16 @@ export default class MainScreen extends PIXI.Container {
         helpHint.position.set(Math.floor((width - helpHint.textWidth) / 2), 174);
         this.addChild(helpHint);
 
-        const startPrompt = new BitmapText(resources, 'PRESS ENTER TO PLAY', {
-            font: 'white',
-            tint: 0x55ff55,
-        });
-        startPrompt.position.set(Math.floor((width - startPrompt.textWidth) / 2), 186);
-        this.addChild(startPrompt);
+        this.startPrompt = new BitmapText(
+            resources,
+            this.enteringHighScore ? 'TYPE NAME & PRESS ENTER' : 'PRESS ENTER TO PLAY',
+            {
+                font: 'white',
+                tint: 0x55ff55,
+            }
+        );
+        this.startPrompt.position.set(Math.floor((width - this.startPrompt.textWidth) / 2), 186);
+        this.addChild(this.startPrompt);
 
         this.handleStart = this.handleStart.bind(this);
         this.onKeyDown = this.onKeyDown.bind(this);
@@ -188,12 +204,39 @@ export default class MainScreen extends PIXI.Container {
         this.addChild(castle);
     }
 
+    getDisplayHighScores() {
+        const base = GameStorage.loadHighScores();
+        if (!this.enteringHighScore) {
+            return base.slice(0, 5);
+        }
+        const entryLevel = typeof this.options.level === 'number' ? this.options.level : 1;
+        const previewRows = base.map(row => ({ ...row, isNew: false }));
+        previewRows.push({
+            name: this.enteredName,
+            score: Math.max(0, Math.floor(this.options.score || 0)),
+            level: Math.max(1, Math.floor(entryLevel)),
+            isNew: true,
+        });
+        previewRows.sort((a, b) => b.score - a.score);
+        return previewRows.slice(0, 5);
+    }
+
     renderStatusAndHighScores(width) {
-        const headingText = this.options.completed ? 'YOU FINISHED THE GAME!' : 'GAME OVER';
-        const headingColor = this.options.completed ? 0x55ff55 : 0xff5555;
+        const removed = this.statusContainer.removeChildren();
+        for (let i = 0; i < removed.length; i++) {
+            if (typeof removed[i].destroy === 'function') removed[i].destroy({ children: true });
+        }
+        this.highScoreCursorText = null;
+
+        const headingText = this.enteringHighScore
+            ? 'YOU GOT A HIGH SCORE!'
+            : this.options.completed
+              ? 'YOU FINISHED THE GAME!'
+              : 'GAME OVER';
+        const headingColor = this.enteringHighScore ? 0xffff55 : this.options.completed ? 0x55ff55 : 0xff5555;
         const heading = new BitmapText(this.resources, headingText, { font: 'white', tint: headingColor });
-        heading.position.set(Math.floor((width - heading.textWidth) / 2), 76);
-        this.addChild(heading);
+        heading.position.set(Math.floor((width - heading.textWidth) / 2), 73);
+        this.statusContainer.addChild(heading);
 
         if (typeof this.options.score === 'number') {
             const scoreLine = new BitmapText(
@@ -201,36 +244,108 @@ export default class MainScreen extends PIXI.Container {
                 `YOUR SCORE: ${String(this.options.score).padStart(5, '0')}`,
                 { font: 'white', tint: 0xffffff }
             );
-            scoreLine.position.set(Math.floor((width - scoreLine.textWidth) / 2), 88);
-            this.addChild(scoreLine);
+            scoreLine.position.set(Math.floor((width - scoreLine.textWidth) / 2), 83);
+            this.statusContainer.addChild(scoreLine);
         }
 
         const hsTitle = new BitmapText(this.resources, 'HIGH SCORES', { font: 'white', tint: 0xffff55 });
-        hsTitle.position.set(Math.floor((width - hsTitle.textWidth) / 2), 104);
-        this.addChild(hsTitle);
+        hsTitle.position.set(Math.floor((width - hsTitle.textWidth) / 2), 96);
+        this.statusContainer.addChild(hsTitle);
 
         const hsHeader = new BitmapText(this.resources, 'SCORE   NAME  LEVEL', { font: 'white', tint: 0x55ffff });
-        hsHeader.position.set(Math.floor((width - hsHeader.textWidth) / 2), 114);
-        this.addChild(hsHeader);
+        hsHeader.position.set(Math.floor((width - hsHeader.textWidth) / 2), 106);
+        this.statusContainer.addChild(hsHeader);
 
-        const scores = GameStorage.loadHighScores();
-        for (let i = 0; i < Math.min(4, scores.length); i++) {
+        const scores = this.getDisplayHighScores();
+        for (let i = 0; i < scores.length; i++) {
             const row = scores[i];
-            const lineStr = `${String(row.score).padStart(5, '0')}   ${String(row.name).padEnd(4, ' ')}   ${String(
+            let displayName = String(row.name || '');
+            if (row.isNew) {
+                const cursor = this.enteredName.length < 4 && this.cursorVisible ? '_' : '';
+                displayName = `${this.enteredName}${cursor}`.padEnd(4, ' ');
+            } else {
+                displayName = displayName.padEnd(4, ' ');
+            }
+            const lineStr = `${String(row.score).padStart(5, '0')}   ${displayName}   ${String(
                 row.level
             ).padStart(2, '0')}`;
-            const line = new BitmapText(this.resources, lineStr, { font: 'white', tint: 0xffffff });
-            line.position.set(Math.floor((width - line.textWidth) / 2), 125 + i * 11);
-            this.addChild(line);
+            const line = new BitmapText(this.resources, lineStr, {
+                font: 'white',
+                tint: row.isNew ? 0xffff55 : 0xffffff,
+            });
+            line.position.set(Math.floor((width - line.textWidth) / 2), 116 + i * 10);
+            this.statusContainer.addChild(line);
+            if (row.isNew) {
+                this.highScoreCursorText = line;
+            }
         }
     }
 
-    update() {
-        // AnimatedSprite plays automatically on PIXI ticker
+    commitHighScoreEntry() {
+        if (!this.enteringHighScore) return;
+        const baseName = (this.enteredName || '').trim().toUpperCase() || 'DAVE';
+        const finalName = this.options.cheated ? `${baseName}*-CHEATED` : baseName;
+        const entryLevel = typeof this.options.level === 'number' ? this.options.level : 1;
+        GameStorage.recordHighScore(this.options.score, entryLevel, finalName);
+        this.enteringHighScore = false;
+        this.renderStatusAndHighScores(appConfig.APP_WIDTH);
+        if (this.startPrompt) {
+            this.startPrompt.setText('PRESS ENTER TO PLAY');
+            this.startPrompt.position.set(Math.floor((appConfig.APP_WIDTH - this.startPrompt.textWidth) / 2), 186);
+        }
+    }
+
+    update(delta = 1) {
+        if (!this.enteringHighScore) return;
+        this.cursorTimer += Math.max(0, delta || 1);
+        if (this.cursorTimer >= 18) {
+            this.cursorTimer = 0;
+            this.cursorVisible = !this.cursorVisible;
+            this.renderStatusAndHighScores(appConfig.APP_WIDTH);
+        }
     }
 
     onKeyDown(event) {
-        if (this.model && typeof this.model.isPaused === 'function' && this.model.isPaused()) {
+        if (this.model && this.model.isPaused()) {
+            return;
+        }
+        if (this.enteringHighScore) {
+            if (typeof event.preventDefault === 'function') {
+                event.preventDefault();
+            }
+            const code = event.code || '';
+            const key = typeof event.key === 'string' ? event.key : '';
+            if (code === 'Enter' || code === 'NumpadEnter' || key === 'Enter') {
+                this.commitHighScoreEntry();
+                return;
+            }
+            if (code === 'Backspace' || code === 'ArrowLeft' || key === 'Backspace') {
+                if (this.enteredName.length > 0) {
+                    this.enteredName = this.enteredName.slice(0, -1);
+                    this.cursorVisible = true;
+                    this.cursorTimer = 0;
+                    this.renderStatusAndHighScores(appConfig.APP_WIDTH);
+                }
+                return;
+            }
+            if (code === 'Escape' || key === 'Escape') {
+                this.commitHighScoreEntry();
+                return;
+            }
+            if (
+                key.length === 1 &&
+                !event.ctrlKey &&
+                !event.metaKey &&
+                !event.altKey &&
+                /^[A-Za-z0-9 _-]$/.test(key) &&
+                this.enteredName.length < 4
+            ) {
+                if (key === ' ' && this.enteredName.length === 0) return;
+                this.enteredName += key.toUpperCase();
+                this.cursorVisible = true;
+                this.cursorTimer = 0;
+                this.renderStatusAndHighScores(appConfig.APP_WIDTH);
+            }
             return;
         }
         if (event.code === 'Enter' || event.code === 'Space') {

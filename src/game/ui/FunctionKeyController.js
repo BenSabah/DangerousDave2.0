@@ -101,9 +101,7 @@ export default class FunctionKeyController {
         this.controlPanel = controlPanel;
 
         if (this.cheatScreen) {
-            if (typeof this.cheatScreen.setContext === 'function') {
-                this.cheatScreen.setContext(appContainer, resources);
-            }
+            this.cheatScreen.setContext(appContainer, resources);
             this.cheatScreen.onBeforeOpen = () => {
                 if (this.controlPanel && this.controlPanel.isOpen()) {
                     this.controlPanel.close();
@@ -115,9 +113,7 @@ export default class FunctionKeyController {
         }
 
         if (this.controlPanel) {
-            if (typeof this.controlPanel.setContext === 'function') {
-                this.controlPanel.setContext(appContainer, resources);
-            }
+            this.controlPanel.setContext(appContainer, resources);
             this.controlPanel.onBeforeOpen = () => {
                 if (this.cheatScreen && this.cheatScreen.isOpen()) {
                     this.cheatScreen.close();
@@ -290,9 +286,12 @@ export default class FunctionKeyController {
     triggerQuit() {
         this.closeModal();
         const score = this.model.getScore();
+        const rawLevel = this.model.getLevel();
+        const level = typeof rawLevel === 'number' ? rawLevel : 1;
+        const cheated = Boolean(this.model && this.model.hasCheated());
         if (this.levelManager && this.model.getCurrentLevel()) {
             this.model.resetProgress();
-            this.levelManager.showMainScreen({ gameOver: true, score });
+            this.levelManager.showMainScreen({ gameOver: true, score, level, cheated });
         }
     }
 

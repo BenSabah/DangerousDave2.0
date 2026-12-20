@@ -24,12 +24,33 @@ const Keyboard = require('pixi.js-keyboard');
 
 window.addEventListener('beforeunload', () => sound.destroy());
 
-window.addEventListener('blur', () => Keyboard.clear());
-window.addEventListener('keydown', event => {
-    if (!model.isPaused() && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(event.code)) {
+const BLOCKED_DEFAULT_KEYS = new Set([
+    'ArrowUp',
+    'ArrowDown',
+    'ArrowLeft',
+    'ArrowRight',
+    'Space',
+    'AltLeft',
+    'AltRight',
+]);
+
+function preventBrowserKeyAction(event) {
+    if (event.code === 'AltLeft' || event.code === 'AltRight' || event.key === 'Alt') {
+        event.preventDefault();
+        return;
+    }
+    if (!model.isPaused() && BLOCKED_DEFAULT_KEYS.has(event.code)) {
         event.preventDefault();
     }
-});
+}
+
+window.addEventListener('blur', () => Keyboard.clear());
+window.addEventListener('keydown', preventBrowserKeyAction, { capture: true });
+window.addEventListener('keyup', event => {
+    if (event.code === 'AltLeft' || event.code === 'AltRight' || event.key === 'Alt') {
+        event.preventDefault();
+    }
+}, { capture: true });
 
 function gameLoop(delta) {
     play(delta);
@@ -38,9 +59,7 @@ function gameLoop(delta) {
 
 function play(delta) {
     const levelManager = model.getLevelManager();
-    const overlayScreen = levelManager && typeof levelManager.getActiveOverlayScreen === 'function'
-        ? levelManager.getActiveOverlayScreen()
-        : null;
+    const overlayScreen = levelManager ? levelManager.getActiveOverlayScreen() : null;
 
     if (model.isPaused()) {
         sound.stop();
@@ -48,7 +67,7 @@ function play(delta) {
         return;
     }
 
-    if (overlayScreen && typeof overlayScreen.update === 'function') {
+    if (overlayScreen) {
         overlayScreen.update(delta);
     }
 
@@ -66,9 +85,5 @@ function play(delta) {
         jetpackJustPressed: Keyboard.isKeyPressed(model.getJetpackKey(), 'AltLeft', 'AltRight', 'KeyJ', 'KeyE'),
     };
 
-    if (typeof level.update === 'function') {
-        level.update(delta, input, sound);
-    } else {
-        dave.update(delta, input, level);
-    }
+    level.update(delta, input, sound);
 }

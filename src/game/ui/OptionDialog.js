@@ -148,8 +148,8 @@ export default class OptionDialog {
             isActionRow: true,
             options: [
                 {
-                    id: 'ok',
-                    label: 'OK',
+                    id: 'save',
+                    label: 'SAVE',
                     buttonColor: 0x00aa00,
                     activate: () => this.applyAndClose(),
                 },
@@ -378,7 +378,7 @@ export default class OptionDialog {
             this.render();
             return true;
         }
-        if (code === 'Space') {
+        if (code === 'Space' || code === 'Enter') {
             if (currentOpt && typeof currentOpt.activate === 'function') {
                 currentOpt.activate();
             }

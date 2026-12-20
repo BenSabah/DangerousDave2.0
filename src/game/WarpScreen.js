@@ -63,8 +63,8 @@ export default class WarpScreen extends PIXI.Container {
             images.daveJump && images.daveJump.texture
                 ? images.daveJump.texture
                 : images.daveStand && images.daveStand.texture
-                  ? images.daveStand.texture
-                  : emptyTex;
+                ? images.daveStand.texture
+                : emptyTex;
         this.daveSprite = new PIXI.Sprite(daveTex);
         this.daveSprite.position.set(152, 0);
         this.addChild(this.daveSprite);

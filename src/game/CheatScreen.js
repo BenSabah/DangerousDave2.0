@@ -41,8 +41,7 @@ export default class CheatScreen extends OptionDialog {
             invincible: this.model.isInvincible(),
             hasGun: this.model.getHasGun(),
             hasJetpack: this.model.getHasJetpack(),
-            infiniteJetpack:
-                this.model && typeof this.model.isInfiniteJetpack === 'function' ? this.model.isInfiniteJetpack() : false,
+            infiniteJetpack: this.model ? this.model.isInfiniteJetpack() : false,
             score: this.model.getScore(),
             level: this.model.getLevel() || 1,
         };
@@ -62,10 +61,7 @@ export default class CheatScreen extends OptionDialog {
     }
 
     getAvailableLevels() {
-        const available =
-            this.levelManager && typeof this.levelManager.getAvailableLevels === 'function'
-                ? this.levelManager.getAvailableLevels()
-                : [];
+        const available = this.levelManager ? this.levelManager.getAvailableLevels() : [];
         const numericLevels = available.filter(id => typeof id === 'number');
         const levels = numericLevels.length ? numericLevels : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -327,9 +323,7 @@ export default class CheatScreen extends OptionDialog {
         this.model.setInvincible(pending.invincible);
         this.model.setHasGun(pending.hasGun);
         this.model.setHasJetpack(pending.hasJetpack);
-        if (typeof this.model.setInfiniteJetpack === 'function') {
-            this.model.setInfiniteJetpack(pending.infiniteJetpack);
-        }
+        this.model.setInfiniteJetpack(pending.infiniteJetpack);
         if (pending.hasJetpack) {
             this.model.setJetpackFuel(100);
         } else if (initial.hasJetpack) {
@@ -338,12 +332,10 @@ export default class CheatScreen extends OptionDialog {
         if (scoreChanged) {
             this.model.setScore(pending.score);
         }
-        if (usedCheat && typeof this.model.setCheated === 'function') {
+        if (usedCheat) {
             this.model.setCheated(true);
         }
-        if (typeof this.model.persist === 'function') {
-            this.model.persist();
-        }
+        this.model.persist();
 
         this.hideOverlay();
 

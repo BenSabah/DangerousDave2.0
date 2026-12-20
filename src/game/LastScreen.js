@@ -93,7 +93,7 @@ export default class LastScreen extends PIXI.Container {
     }
 
     onKeyDown(event) {
-        if (this.model && typeof this.model.isPaused === 'function' && this.model.isPaused()) {
+        if (this.model && this.model.isPaused()) {
             return;
         }
         if (event.code === 'Space' || event.code === 'Enter') {
