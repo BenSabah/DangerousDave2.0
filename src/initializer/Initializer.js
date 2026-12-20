@@ -1,4 +1,3 @@
-import FontLoader from '../loaders/FontLoader';
 import AssetsLoader from '../loaders/AssetsLoader';
 import { Resources } from '../config/resources';
 import LevelManager from '../game/levels/LevelManager';
@@ -13,10 +12,7 @@ export default class Initializer {
         this.functionKeys = null;
         this.onBeforeUnload = () => this.destroy();
 
-        const fontLoader = new FontLoader().load();
-        const assetsLoader = new AssetsLoader().load();
-
-        const loadComplete = Promise.all([fontLoader, assetsLoader]);
+        const loadComplete = new AssetsLoader().load();
         loadComplete.then(() => {
             appContainer.interactive = true;
             appContainer.sortableChildren = true;

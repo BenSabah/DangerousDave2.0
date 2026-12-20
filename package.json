@@ -29,7 +29,6 @@
   },
   "dependencies": {
     "express": "^4.16.4",
-    "fontfaceobserver": "^2.1.0",
     "gsap": "^3.0.0",
     "pixi.js": "5.2.1",
     "pixi.js-keyboard": "^1.0.9",
