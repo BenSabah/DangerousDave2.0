@@ -20,15 +20,20 @@ export default class Bullet extends PIXI.Container {
         this.bulletWidth = isMonster ? 12 : 20;
 
         const images = resources && resources.images ? resources.images : {};
-        const sheet = images[animKey] && images[animKey].spritesheet;
-        const frames =
-            sheet && sheet.animations && sheet.animations[animKey] && sheet.animations[animKey].length
-                ? sheet.animations[animKey]
-                : [PIXI.Texture ? PIXI.Texture.EMPTY : null];
+        if (isMonster) {
+            const tex = images.enemy_bullet && images.enemy_bullet.texture ? images.enemy_bullet.texture : PIXI.Texture.EMPTY;
+            this.sprite = new PIXI.Sprite(tex);
+        } else {
+            const sheet = images[animKey] && images[animKey].spritesheet;
+            const frames =
+                sheet && sheet.animations && sheet.animations[animKey] && sheet.animations[animKey].length
+                    ? sheet.animations[animKey]
+                    : [PIXI.Texture ? PIXI.Texture.EMPTY : null];
 
-        this.sprite = new PIXI.AnimatedSprite(frames);
-        this.sprite.animationSpeed = 0.25;
-        this.sprite.play();
+            this.sprite = new PIXI.AnimatedSprite(frames);
+            this.sprite.animationSpeed = 0.25;
+            this.sprite.play();
+        }
         this.sprite.anchor.set(0.5, 0);
         this.sprite.position.set(this.bulletWidth * 0.5, 0);
         this.sprite.scale.x = isMonster ? -this.direction : this.direction;
