@@ -1,88 +1,119 @@
 import * as PIXI from 'pixi.js';
-import appConfig from '../../config/app.config';
-import BitmapText from '../BitmapText';
+import { DIALOG_CELL_SIZE, renderDialogBox, renderBitmapLines } from './dialogBox';
 
 const HELP_PAGES = [
-    [
-        { text: '      DANGEROUS DAVE', tint: 0xffff55 },
-        { text: '', tint: 0xffffff },
-        { text: 'USE KEYBOARD ARROWS OR WASD', tint: 0xffffff },
-        { text: 'TO CONTROL DAVE.', tint: 0xffffff },
-        { text: '', tint: 0xffffff },
-        { text: 'THESE ARE THE FUNCTION KEYS', tint: 0x55ffff },
-        { text: 'AVAILABLE AT ANY TIME:', tint: 0x55ffff },
-        { text: '', tint: 0xffffff },
-        { text: 'F1 = HELP', tint: 0x55ff55 },
-        { text: 'F2 = CONTROL PANEL', tint: 0x55ff55 },
-        { text: 'F3 = RESTART GAME', tint: 0x55ff55 },
-        { text: 'F4 = TOGGLE SOUND', tint: 0x55ff55 },
-        { text: 'F9 = PAUSE GAME', tint: 0x55ff55 },
-        { text: 'F10 OR ESC = QUIT GAME', tint: 0x55ff55 },
-        { text: '', tint: 0xffffff },
-        { text: '    PRESS SPACE OR ESC', tint: 0xffff55 },
-    ],
-    [
-        { text: '      DANGEROUS DAVE', tint: 0xffff55 },
-        { text: '', tint: 0xffffff },
-        { text: 'GUIDE DAVE THROUGH 10 PERILOUS', tint: 0xffffff },
-        { text: "AREAS IN CLYDE'S HIDEOUT.", tint: 0xffffff },
-        { text: 'THERE ARE GUNS AND JETPACKS', tint: 0xffffff },
-        { text: 'TO AID YOU.', tint: 0xffffff },
-        { text: '', tint: 0xffffff },
-        { text: 'IN THE CONTROL PANEL (F2), YOU', tint: 0x55ffff },
-        { text: 'CAN REDEFINE SHOOT & JETPACK.', tint: 0x55ffff },
-        { text: 'DEFAULTS: CTRL TO SHOOT,', tint: 0x55ff55 },
-        { text: 'ALT OR J FOR JETPACK,', tint: 0x55ff55 },
-        { text: 'UP/DOWN TO CLIMB TREES.', tint: 0x55ff55 },
-        { text: '', tint: 0xffffff },
-        { text: '    PRESS SPACE OR ESC', tint: 0xffff55 },
-    ],
-    [
-        { text: '      DANGEROUS DAVE', tint: 0xffff55 },
-        { text: '', tint: 0xffffff },
-        { text: 'WATCH OUT FOR FIRE, WATER AND', tint: 0xff5555 },
-        { text: 'WEIRDWEEDS! THEY TOAST DAVE!', tint: 0xff5555 },
-        { text: '', tint: 0xffffff },
-        { text: 'GRAB THE TROPHY AND WALK THRU', tint: 0x55ff55 },
-        { text: "THE DOOR. IT'S THAT SIMPLE!", tint: 0x55ff55 },
-        { text: 'OF COURSE, WATCH OUT FOR THE', tint: 0xffffff },
-        { text: 'MONSTERS ON LATER LEVELS...', tint: 0xffffff },
-        { text: '', tint: 0xffffff },
-        { text: 'ALSO... SOME PLACES DAVE CAN', tint: 0x55ffff },
-        { text: 'GO BY JUMPING OFF THE TOP EDGE!', tint: 0x55ffff },
-        { text: '', tint: 0xffffff },
-        { text: '       PRESS SPACE', tint: 0xffff55 },
-    ],
+    {
+        beam: { key: 'grey_beam', x: 64, y: 32, count: 13 },
+        sprites: [
+            { type: 'texture', key: 'daveWalk_0', x: 76, y: 16, flipX: false },
+            { type: 'texture', key: 'daveWalk_0', x: 256, y: 16, flipX: true },
+        ],
+        lines: [
+            '     DANGEROUS DAVE',
+            '',
+            '',
+            '',
+            '',
+            'YOU USE THE KEYBOARD,',
+            'JOYSTICK OR A MOUSE TO',
+            'TO CONTROL DAVE.',
+            '',
+            'THESE ARE THE FUNCTION',
+            'KEYS THAT ARE AVAILABLE',
+            'AT ANY TIME:',
+            '',
+            'F1 = HELP',
+            'F2 = CHEAT SCREEN',
+            'F3 = RESTART GAME',
+            'F9 = PAUSE GAME',
+            'F10 OR ESC = QUIT GAME',
+            '',
+            '   PRESS SPACE OR ESC',
+        ],
+    },
+    {
+        sprites: [
+            { type: 'sheet', key: 'dave_jetpack', frame: 0, x: 76, y: 16, flipX: false },
+            { type: 'sheet', key: 'dave_jetpack', frame: 0, x: 240, y: 16, flipX: true },
+        ],
+        lines: [
+            '       DANGEROUS DAVE',
+            '',
+            'THE OBJECT OF THE GAME IS',
+            'TO GUIDE DAVE THROUGH 10',
+            "PERILOUS AREAS IN CLYDE'S",
+            'HIDEOUT. THERE ARE GUNS &',
+            'JETPACKS TO AID YOU.',
+            '',
+            'IN THE CHEAT SCREEN (F2),',
+            'YOU WILL FIND THE CHEATS',
+            'AND TOOLS TO TEST LEVELS,',
+            'TOGGLE GOD MODE, GUN, OR',
+            'JETPACK, SET SCORE, OR',
+            'WARP ANYWHERE. SHOOT WITH',
+            'CTRL/Z/F AND TOGGLE THE',
+            'JETPACK WITH ALT/J/E.',
+            '',
+            '',
+            '',
+            '   PRESS SPACE OR ESC',
+        ],
+    },
+    {
+        sprites: [
+            { type: 'texture', key: 'daveClimb_0', x: 76, y: 16, flipX: false },
+            { type: 'texture', key: 'daveClimb_2', x: 240, y: 16, flipX: false },
+        ],
+        lines: [
+            '       DANGEROUS DAVE',
+            '',
+            'WATCH OUT FOR FIRE, WATER',
+            'AND WEIRDWEEDS! THESE WILL',
+            'TOAST DAVE VERY BLACKLY!',
+            '',
+            'MERELY GRAB THE TROPHY AND',
+            "WALK THROUGH THE DOOR. IT'S",
+            'THAT SIMPLE! OF COURSE, YOU',
+            'MIGHT RUN INTO A FEW (?)',
+            'MONSTERS...',
+            '',
+            'ALSO ... THERE ARE A FEW',
+            'PLACES DAVE CAN GO BY TRY-',
+            'ING SOMETHING STRANGE AND',
+            'DANGEROUS...',
+            '',
+            '',
+            '        PRESS SPACE',
+        ],
+    },
 ];
 
-function formatKeyLabel(code) {
-    if (!code) return 'NONE';
-    return code
-        .replace('ControlLeft', 'LCTRL')
-        .replace('ControlRight', 'RCTRL')
-        .replace('AltLeft', 'LALT')
-        .replace('AltRight', 'RALT')
-        .replace('ShiftLeft', 'LSHIFT')
-        .replace('ShiftRight', 'RSHIFT')
-        .replace('Key', '');
-}
-
 /**
- * Handles original Dangerous Dave F1-F12 function keys and renders retro bitmap dialogs.
+ * Handles original Dangerous Dave F1-F10 function keys and renders retro bitmap dialogs.
  */
 export default class FunctionKeyController {
-    constructor(appContainer, resources, model, levelManager, cheatMenu = null) {
+    constructor(appContainer, resources, model, levelManager, cheatScreen = null) {
         this.appContainer = appContainer;
         this.resources = resources;
         this.model = model;
         this.levelManager = levelManager;
-        this.cheatMenu = cheatMenu;
+        this.cheatScreen = cheatScreen;
 
-        this.activeModal = null; // 'help' | 'control' | 'restart' | 'pause' | 'quit'
+        if (this.cheatScreen) {
+            if (typeof this.cheatScreen.setContext === 'function') {
+                this.cheatScreen.setContext(appContainer, resources);
+            }
+            this.cheatScreen.onBeforeOpen = () => {
+                if (this.activeModal) {
+                    this.closeModal();
+                }
+            };
+        }
+
+        this.activeModal = null; // 'help' | 'restart' | 'pause_screen' | 'quit'
         this.helpPage = 0;
-        this.controlRow = 0;
-        this.awaitingRebind = false;
         this.overlay = new PIXI.Container();
+        this.overlay.name = 'function_key_dialog';
         this.overlay.visible = false;
         this.overlay.zIndex = 9999;
 
@@ -101,56 +132,83 @@ export default class FunctionKeyController {
     }
 
     openModal(type) {
+        if (this.cheatScreen && this.cheatScreen.isOpen()) {
+            this.cheatScreen.close();
+        }
         this.activeModal = type;
         this.helpPage = 0;
-        this.controlRow = 0;
-        this.awaitingRebind = false;
         this.model.setPaused(true);
         this.renderModal();
     }
 
     closeModal() {
         this.activeModal = null;
-        this.awaitingRebind = false;
         this.overlay.visible = false;
         const children = this.overlay.removeChildren();
         for (let i = 0; i < children.length; i++) {
             if (typeof children[i].destroy === 'function') children[i].destroy({ children: true });
         }
-        if (!this.cheatMenu || !this.cheatMenu.isOpen()) {
+        if (!this.cheatScreen || !this.cheatScreen.isOpen()) {
             this.model.setPaused(false);
         }
     }
 
-    renderBox(w, h, fill = 0x000088, border = 0x55ffff) {
-        const x = Math.floor((appConfig.APP_WIDTH - w) / 2);
-        const y = Math.floor((appConfig.APP_HEIGHT - h) / 2);
-
-        const dim = new PIXI.Graphics();
-        dim.beginFill(0x000000, 0.55);
-        dim.drawRect(0, 0, appConfig.APP_WIDTH, appConfig.APP_HEIGHT);
-        dim.endFill();
-        this.overlay.addChild(dim);
-
-        const panel = new PIXI.Graphics();
-        panel.lineStyle(2, border);
-        panel.beginFill(fill);
-        panel.drawRect(x, y, w, h);
-        panel.endFill();
-        this.overlay.addChild(panel);
-        return { x, y, w, h };
+    renderHelpBeam(beam) {
+        if (!beam) return;
+        const images = this.resources && this.resources.images ? this.resources.images : {};
+        const tex = images[beam.key] && images[beam.key].texture ? images[beam.key].texture : null;
+        if (!tex) return;
+        const tileWidth = tex.width || 16;
+        for (let i = 0; i < beam.count; i++) {
+            const tile = new PIXI.Sprite(tex);
+            tile.position.set(beam.x + i * tileWidth, beam.y);
+            this.overlay.addChild(tile);
+        }
     }
 
-    renderLines(x, y, lines, lineHeight = 10) {
-        for (let i = 0; i < lines.length; i++) {
-            const item = lines[i];
-            if (!item.text) continue;
-            const label = new BitmapText(this.resources, item.text, {
-                font: item.font || 'white',
-                tint: item.tint !== undefined ? item.tint : 0xffffff,
-            });
-            label.position.set(x, y + i * lineHeight);
-            this.overlay.addChild(label);
+    renderHelpSprites(sprites) {
+        const images = this.resources && this.resources.images ? this.resources.images : {};
+        for (let i = 0; i < sprites.length; i++) {
+            const spec = sprites[i];
+            let tex = null;
+            if (spec.type === 'sheet') {
+                const sheet = images[spec.key] && images[spec.key].spritesheet;
+                const frames = sheet && sheet.animations && sheet.animations[spec.key];
+                if (frames && frames[spec.frame || 0]) tex = frames[spec.frame || 0];
+            } else if (images[spec.key] && images[spec.key].texture) {
+                tex = images[spec.key].texture;
+            }
+            if (!tex) continue;
+
+            const sprite = new PIXI.Sprite(tex);
+            if (spec.flipX) {
+                sprite.anchor.set(1, 0);
+                sprite.scale.x = -1;
+            }
+            sprite.position.set(spec.x, spec.y);
+            this.overlay.addChild(sprite);
+        }
+    }
+
+    renderPromptDialog(cols, promptText, textOffsetX = DIALOG_CELL_SIZE, modalName = 'prompt_screen') {
+        this.overlay.name = modalName;
+        const box = renderDialogBox(this.overlay, this.resources, cols, 2);
+        const textX = box.textX + textOffsetX;
+        const textY = box.textY + Math.floor((box.innerH - DIALOG_CELL_SIZE) / 2);
+        renderBitmapLines(this.overlay, this.resources, textX, textY, [promptText]);
+
+        const images = this.resources && this.resources.images ? this.resources.images : {};
+        const promptSheet = images.prompt && images.prompt.spritesheet;
+        const promptFrames =
+            promptSheet && promptSheet.animations && promptSheet.animations.prompt && promptSheet.animations.prompt.length
+                ? promptSheet.animations.prompt
+                : null;
+        if (promptFrames) {
+            const cursor = new PIXI.AnimatedSprite(promptFrames);
+            cursor.animationSpeed = 0.15;
+            cursor.play();
+            cursor.position.set(textX + (promptText.length + 1) * DIALOG_CELL_SIZE, textY);
+            this.overlay.addChild(cursor);
         }
     }
 
@@ -168,42 +226,18 @@ export default class FunctionKeyController {
         this.overlay.visible = true;
 
         if (this.activeModal === 'help') {
+            this.overlay.name = 'help_screen';
             const page = HELP_PAGES[this.helpPage] || HELP_PAGES[0];
-            const box = this.renderBox(268, 174, 0x000077, 0x55ffff);
-            this.renderLines(box.x + 10, box.y + 8, page, 10);
-        } else if (this.activeModal === 'control') {
-            const box = this.renderBox(264, 134, 0x000077, 0x55ffff);
-            const soundStr = this.model.isSoundEnabled() ? 'ON ' : 'OFF';
-            const shootStr = formatKeyLabel(this.model.getShootKey());
-            const jetStr = formatKeyLabel(this.model.getJetpackKey());
-            const cursor = row => (this.controlRow === row ? '> ' : '  ');
-            const lines = [
-                { text: '  PC-ARCADE CONTROL PANEL', tint: 0xffff55 },
-                { text: '', tint: 0xffffff },
-                { text: `${cursor(0)}SOUND  : ${soundStr}`, tint: this.controlRow === 0 ? 0x55ff55 : 0xffffff },
-                { text: `${cursor(1)}SHOOT  : ${this.controlRow === 1 && this.awaitingRebind ? 'PRESS KEY...' : shootStr}`, tint: this.controlRow === 1 ? 0x55ff55 : 0xffffff },
-                { text: `${cursor(2)}JETPACK: ${this.controlRow === 2 && this.awaitingRebind ? 'PRESS KEY...' : jetStr}`, tint: this.controlRow === 2 ? 0x55ff55 : 0xffffff },
-                { text: '  VIDEO  : VGA', tint: 0xaaaaaa },
-                { text: '', tint: 0xffffff },
-                { text: 'UP/DOWN ARROWS MOVE CURSOR', tint: 0x55ffff },
-                { text: 'ENTER TO CHANGE, ESC DONE', tint: 0x55ffff },
-            ];
-            this.renderLines(box.x + 12, box.y + 12, lines, 12);
+            const box = renderDialogBox(this.overlay, this.resources, 29, 20);
+            this.renderHelpBeam(page.beam);
+            this.renderHelpSprites(page.sprites);
+            renderBitmapLines(this.overlay, this.resources, box.textX + 2 * DIALOG_CELL_SIZE, box.textY + DIALOG_CELL_SIZE, page.lines, DIALOG_CELL_SIZE);
         } else if (this.activeModal === 'restart') {
-            const box = this.renderBox(220, 48, 0x005588, 0xffffff);
-            this.renderLines(box.x + 16, box.y + 18, [
-                { text: 'RESTART GAME? (Y OR N):', tint: 0xffff55 },
-            ]);
-        } else if (this.activeModal === 'pause') {
-            const box = this.renderBox(220, 48, 0x005588, 0xffffff);
-            this.renderLines(box.x + 20, box.y + 18, [
-                { text: 'PRESS F9 TO END PAUSE', tint: 0xffff55 },
-            ]);
+            this.renderPromptDialog(26, 'RESTART GAME? (Y OR N):', DIALOG_CELL_SIZE, 'restart_screen');
+        } else if (this.activeModal === 'pause_screen') {
+            this.renderPromptDialog(26, 'PRESS F9 TO END PAUSE:', DIALOG_CELL_SIZE, 'pause_screen');
         } else if (this.activeModal === 'quit') {
-            const box = this.renderBox(176, 48, 0x005588, 0xffffff);
-            this.renderLines(box.x + 26, box.y + 18, [
-                { text: 'QUIT? (Y OR N):', tint: 0xffff55 },
-            ]);
+            this.renderPromptDialog(18, 'QUIT? (Y OR N):', DIALOG_CELL_SIZE, 'quit_screen');
         }
     }
 
@@ -225,34 +259,27 @@ export default class FunctionKeyController {
     }
 
     onKeyDown(event) {
+        if (event.defaultPrevented) return;
         const tag = event.target && event.target.tagName ? event.target.tagName.toUpperCase() : '';
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-        if (this.cheatMenu && this.cheatMenu.isOpen()) return;
 
         const code = event.code;
 
-        if (this.awaitingRebind && this.activeModal === 'control') {
+        if (code === 'F2') {
             event.preventDefault();
-            event.stopPropagation();
-            if (code !== 'Escape') {
-                if (this.controlRow === 1) this.model.setShootKey(code);
-                if (this.controlRow === 2) this.model.setJetpackKey(code);
+            if (typeof event.stopPropagation === 'function') event.stopPropagation();
+            if (this.cheatScreen) {
+                this.cheatScreen.toggle();
             }
-            this.awaitingRebind = false;
-            this.renderModal();
             return;
         }
+
+        if (this.cheatScreen && this.cheatScreen.isOpen()) return;
 
         if (code === 'F1') {
             event.preventDefault();
             if (this.activeModal === 'help') this.closeModal();
             else this.openModal('help');
-            return;
-        }
-        if (code === 'F2') {
-            event.preventDefault();
-            if (this.activeModal === 'control') this.closeModal();
-            else this.openModal('control');
             return;
         }
         if (code === 'F3') {
@@ -264,23 +291,16 @@ export default class FunctionKeyController {
         if (code === 'F4') {
             event.preventDefault();
             this.model.setSoundEnabled(!this.model.isSoundEnabled());
-            if (this.activeModal === 'control') this.renderModal();
             return;
         }
         if (code === 'F9') {
             event.preventDefault();
-            if (this.activeModal === 'pause') this.closeModal();
-            else this.openModal('pause');
+            if (this.activeModal === 'pause_screen') this.closeModal();
+            else this.openModal('pause_screen');
             return;
         }
         if (code === 'F10' || code === 'Escape') {
-            if (this.activeModal && this.activeModal !== 'quit') {
-                event.preventDefault();
-                event.stopPropagation();
-                this.closeModal();
-                return;
-            }
-            if (this.activeModal === 'quit') {
+            if (this.activeModal) {
                 event.preventDefault();
                 event.stopPropagation();
                 this.closeModal();
@@ -308,29 +328,13 @@ export default class FunctionKeyController {
                     this.renderModal();
                 }
             }
-        } else if (this.activeModal === 'control') {
-            if (code === 'ArrowUp' || code === 'KeyW') {
-                this.controlRow = (this.controlRow + 2) % 3;
-                this.renderModal();
-            } else if (code === 'ArrowDown' || code === 'KeyS') {
-                this.controlRow = (this.controlRow + 1) % 3;
-                this.renderModal();
-            } else if (code === 'Enter' || code === 'Space') {
-                if (this.controlRow === 0) {
-                    this.model.setSoundEnabled(!this.model.isSoundEnabled());
-                    this.renderModal();
-                } else {
-                    this.awaitingRebind = true;
-                    this.renderModal();
-                }
-            }
         } else if (this.activeModal === 'restart') {
             if (code === 'KeyY') this.triggerRestart();
             else if (code === 'KeyN') this.closeModal();
         } else if (this.activeModal === 'quit') {
             if (code === 'KeyY') this.triggerQuit();
             else if (code === 'KeyN') this.closeModal();
-        } else if (this.activeModal === 'pause') {
+        } else if (this.activeModal === 'pause_screen') {
             if (code === 'Space' || code === 'Enter') {
                 this.closeModal();
             }

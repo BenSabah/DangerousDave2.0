@@ -157,7 +157,7 @@ export default class Header extends PIXI.Container {
 
         const jetBarTex = images && images.jetpackBar ? images.jetpackBar.texture : null;
         const jetBarX = (jetLabelTex ? jetLabelTex.width : jetLabel.textWidth) + 6;
-        const barWidth = jetBarTex ? Math.min(126, jetBarTex.width) : 120;
+        const barWidth = jetBarTex ? Math.min(128, jetBarTex.width) : 128;
         const barHeight = 11;
         if (jetBarTex) {
             const barSprite = new PIXI.Sprite(jetBarTex);
@@ -230,17 +230,20 @@ export default class Header extends PIXI.Container {
                 for (let i = 0; i < old.length; i++) {
                     if (typeof old[i].destroy === 'function') old[i].destroy();
                 }
-                const fillW = Math.max(0, Math.round((maxWidth * Math.max(0, Math.min(100, fuel))) / 100));
-                if (fillW > 0) {
+                const pieceW = pieceTex ? pieceTex.width || 2 : 2;
+                const totalSegments = Math.max(1, Math.floor(maxWidth / pieceW));
+                const clampedFuel = Math.max(0, Math.min(100, fuel));
+                const activeSegments = Math.max(0, Math.min(totalSegments, Math.ceil((totalSegments * clampedFuel) / 100)));
+                for (let i = 0; i < activeSegments; i++) {
                     if (pieceTex) {
-                        const sprite = new PIXI.Sprite(pieceTex);
-                        sprite.width = fillW;
-                        sprite.height = height;
-                        container.addChild(sprite);
+                        const segment = new PIXI.Sprite(pieceTex);
+                        segment.position.set(i * pieceW, 0);
+                        segment.height = height;
+                        container.addChild(segment);
                     } else {
                         const bar = new PIXI.Graphics();
                         bar.beginFill(0xff5500);
-                        bar.drawRect(0, 0, fillW, height);
+                        bar.drawRect(i * pieceW, 0, Math.max(1, pieceW - 1), height);
                         bar.endFill();
                         container.addChild(bar);
                     }

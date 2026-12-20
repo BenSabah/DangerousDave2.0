@@ -153,24 +153,15 @@ export default class MainScreen extends PIXI.Container {
         helpHint.position.set(Math.floor((width - helpHint.textWidth) / 2), 174);
         this.addChild(helpHint);
 
-        const startPrompt = new BitmapText(resources, 'PRESS ENTER OR CLICK TO PLAY', {
+        const startPrompt = new BitmapText(resources, 'PRESS ENTER TO PLAY', {
             font: 'white',
             tint: 0x55ff55,
         });
         startPrompt.position.set(Math.floor((width - startPrompt.textWidth) / 2), 186);
         this.addChild(startPrompt);
 
-        this.interactive = true;
-        this.buttonMode = true;
-        if (typeof PIXI.Rectangle === 'function') {
-            this.hitArea = new PIXI.Rectangle(0, 0, width, height);
-        }
-
         this.handleStart = this.handleStart.bind(this);
         this.onKeyDown = this.onKeyDown.bind(this);
-        if (typeof this.on === 'function') {
-            this.on('pointertap', this.handleStart);
-        }
         if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
             window.addEventListener('keydown', this.onKeyDown);
         }
@@ -253,9 +244,6 @@ export default class MainScreen extends PIXI.Container {
     }
 
     destroy(options) {
-        if (typeof this.off === 'function') {
-            this.off('pointertap', this.handleStart);
-        }
         if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
             window.removeEventListener('keydown', this.onKeyDown);
         }

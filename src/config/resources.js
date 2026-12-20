@@ -75,6 +75,7 @@ const commonFontFiles = {
     ':': 'colon',
     '!': 'exclamation_mark',
     '?': 'question_mark',
+    '&': 'ampersand',
 };
 
 function buildGlyphMap(prefix, files, spaceName) {
@@ -150,9 +151,15 @@ export const images = [
     { name: 'footerJetpack', url: './resources/images/footer/footer_jetpack.png' },
     { name: 'jetpackBar', url: './resources/images/other/jetpack_bar.png' },
     { name: 'jetpackBarPiece', url: './resources/images/other/jetpack_bar_piece.png' },
+    { name: 'cursorArrow', url: './resources/images/other/cursor_arrow.png' },
+    { name: 'activeBadge', url: './resources/images/other/active_badge.png' },
+    { name: 'soundSpeaker', url: './resources/images/other/sound_speaker.png' },
+    { name: 'arrowLeft', url: './resources/images/other/arrow_left.png' },
+    { name: 'arrowRight', url: './resources/images/other/arrow_right.png' },
     { name: 'warpLogo', url: './resources/images/other/WARP.png' },
     { name: 'zoneLogo', url: './resources/images/other/ZONE.png' },
     { name: 'title_dave', url: './resources/images/animated/title_dave.json' },
+    { name: 'dialogBorder', url: './resources/images/animated/dialog_border.json' },
     { name: 'blank', url: './resources/images/static/blank.png' },
     { name: 'wall_redbrick', url: './resources/images/static/wall_redbrick.png' },
     { name: 'wall_bluebrick', url: './resources/images/static/wall_bluebrick.png' },
