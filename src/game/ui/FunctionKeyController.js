@@ -200,7 +200,10 @@ export default class FunctionKeyController {
         const images = this.resources && this.resources.images ? this.resources.images : {};
         const promptSheet = images.prompt && images.prompt.spritesheet;
         const promptFrames =
-            promptSheet && promptSheet.animations && promptSheet.animations.prompt && promptSheet.animations.prompt.length
+            promptSheet &&
+            promptSheet.animations &&
+            promptSheet.animations.prompt &&
+            promptSheet.animations.prompt.length
                 ? promptSheet.animations.prompt
                 : null;
         if (promptFrames) {
@@ -231,7 +234,14 @@ export default class FunctionKeyController {
             const box = renderDialogBox(this.overlay, this.resources, 29, 20);
             this.renderHelpBeam(page.beam);
             this.renderHelpSprites(page.sprites);
-            renderBitmapLines(this.overlay, this.resources, box.textX + 2 * DIALOG_CELL_SIZE, box.textY + DIALOG_CELL_SIZE, page.lines, DIALOG_CELL_SIZE);
+            renderBitmapLines(
+                this.overlay,
+                this.resources,
+                box.textX + 2 * DIALOG_CELL_SIZE,
+                box.textY + DIALOG_CELL_SIZE,
+                page.lines,
+                DIALOG_CELL_SIZE
+            );
         } else if (this.activeModal === 'restart') {
             this.renderPromptDialog(26, 'RESTART GAME? (Y OR N):', DIALOG_CELL_SIZE, 'restart_screen');
         } else if (this.activeModal === 'pause_screen') {
