@@ -84,7 +84,9 @@ export default class LevelManager {
             }
         }
 
-        this.model.setLevel(normalizedId);
+        const warpSpawn = options && options.warpSpawn ? options.warpSpawn : null;
+        this.model.setWarpSpawn(warpSpawn);
+        this.model.setLevel(normalizedId, !warpSpawn);
         const levelInstance = new LevelClass(this.resources, this.model, this, options);
         this.appContainer.addChild(levelInstance);
         if (typeof document !== 'undefined') {
@@ -138,10 +140,21 @@ export default class LevelManager {
     }
 
     enterWarpZone(warpConfig) {
+        const sourceLevel = this.model ? this.model.getLevel() : null;
+        if (this.model && sourceLevel != null) {
+            this.model.markWarpUsed(sourceLevel);
+        }
+        const resolvedWarp = warpConfig
+            ? {
+                  ...warpConfig,
+                  returnTo: warpConfig.returnTo !== undefined ? warpConfig.returnTo : sourceLevel,
+              }
+            : warpConfig;
+
         this.clearCurrentLevel();
         this.clearScreens();
 
-        this.warpScreen = new WarpScreen(this.resources, this.model, warpConfig, cfg => {
+        this.warpScreen = new WarpScreen(this.resources, this.model, resolvedWarp, cfg => {
             this.loadLevel(cfg.targetLevel, { warpSpawn: cfg }).catch(err => {
                 console.error('Failed to complete warp transition:', err);
             });
@@ -171,6 +184,9 @@ export default class LevelManager {
     }
 
     showMainScreen(options = {}) {
+        if (this.model) {
+            this.model.setWarpSpawn(null);
+        }
         this.clearCurrentLevel();
         this.clearScreens();
 

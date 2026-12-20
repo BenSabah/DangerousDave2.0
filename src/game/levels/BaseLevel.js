@@ -186,7 +186,9 @@ export default class BaseLevel extends PIXI.Container {
     createBlock(blockEntry, x, y, blockData = Utils.getBlockData(blockEntry)) {
         if (blockData.portal) {
             if (blockData.blockName === 'door') {
-                return new DoorBlock(this.resources, blockEntry, x, y);
+                const warpReturnTo = this.options && this.options.warpSpawn ? this.options.warpSpawn.returnTo : null;
+                const doorEntry = warpReturnTo != null ? { ...blockData, to: warpReturnTo } : blockEntry;
+                return new DoorBlock(this.resources, doorEntry, x, y);
             }
             return new PortalBlock(this.resources, blockEntry, x, y);
         }
@@ -331,6 +333,15 @@ export default class BaseLevel extends PIXI.Container {
         }
 
         if (this.levelManager) {
+            const activeWarp = this.model.getWarpSpawn();
+            if (activeWarp && activeWarp.targetLevel != null) {
+                Promise.resolve(this.levelManager.loadLevel(activeWarp.targetLevel, { warpSpawn: activeWarp })).catch(
+                    err => {
+                        console.error('Failed to respawn in warp room:', err);
+                    }
+                );
+                return;
+            }
             const currentLevel = this.model.getLevel();
             const respawnLevel =
                 typeof currentLevel === 'string' && !Number.isInteger(Number(currentLevel))
@@ -406,6 +417,7 @@ export default class BaseLevel extends PIXI.Container {
 
     checkWarpZone(dave) {
         if (!dave || dave.isFalling || this.isTransitioning || this.warped) return false;
+        if (this.model && this.model.hasUsedWarp(this.model.getLevel())) return false;
         const warp = this.getWarpConfig();
         if (!warp) return false;
         const top = this.gameBounds ? this.gameBounds.top : blockSize;
@@ -419,7 +431,11 @@ export default class BaseLevel extends PIXI.Container {
         this.warped = true;
         this.isTransitioning = true;
         if (this.levelManager) {
-            this.levelManager.enterWarpZone(warp);
+            const sourceLevel = this.model ? this.model.getLevel() : undefined;
+            this.levelManager.enterWarpZone({
+                ...warp,
+                returnTo: warp.returnTo !== undefined ? warp.returnTo : sourceLevel,
+            });
         }
         return true;
     }
@@ -443,7 +459,7 @@ export default class BaseLevel extends PIXI.Container {
         if (!dave) return;
 
         dave.update(dt, input, this);
-        if (this.isTransitioning || dave.isDying) return;
+        if (this.isTransitioning || dave.isDying || dave.waitingToStart) return;
 
         if (this.checkWarpZone(dave)) return;
         this.updateCamera(dave);

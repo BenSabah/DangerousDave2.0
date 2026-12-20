@@ -13,6 +13,8 @@ export default class MyModel {
         this.score = saved.score;
         this.level = saved.level;
         this.savedLevel = saved.level;
+        this.warpSpawn = null;
+        this.usedWarps = new Set();
         this.lives = saved.lives;
         this.hasGun = saved.hasGun;
         this.hasJetpack = saved.hasJetpack;
@@ -20,7 +22,7 @@ export default class MyModel {
         this.jetpackFuel = saved.jetpackFuel;
         this.debugMode = saved.debugMode;
         this.invincible = saved.invincible;
-        this.cheated = saved.cheated;
+        this.cheated = Boolean(saved.cheated || saved.invincible || saved.infiniteJetpack);
         this.soundEnabled = settings.soundEnabled;
         this.shootKey = settings.shootKey;
         this.jetpackKey = settings.jetpackKey;
@@ -80,9 +82,9 @@ export default class MyModel {
         return this.level;
     }
 
-    setLevel(level) {
+    setLevel(level, persistSavedLevel = true) {
         this.level = level;
-        if (typeof level === 'number' && Number.isInteger(level) && level > 0) {
+        if (persistSavedLevel && typeof level === 'number' && Number.isInteger(level) && level > 0) {
             this.savedLevel = level;
         }
         this.persist();
@@ -90,6 +92,24 @@ export default class MyModel {
 
     getSavedLevel() {
         return this.savedLevel;
+    }
+
+    getWarpSpawn() {
+        return this.warpSpawn;
+    }
+
+    setWarpSpawn(warpSpawn) {
+        this.warpSpawn = warpSpawn || null;
+    }
+
+    hasUsedWarp(level) {
+        return this.usedWarps.has(level);
+    }
+
+    markWarpUsed(level) {
+        if (level != null) {
+            this.usedWarps.add(level);
+        }
     }
 
     getScore() {
@@ -136,7 +156,7 @@ export default class MyModel {
         this.jetpackFuel = saved.jetpackFuel;
         this.debugMode = saved.debugMode;
         this.invincible = saved.invincible;
-        this.cheated = saved.cheated;
+        this.cheated = Boolean(saved.cheated || saved.invincible || saved.infiniteJetpack);
         setDebugMode(this.debugMode);
         this.setScore(saved.score);
 
@@ -292,6 +312,8 @@ export default class MyModel {
     resetProgress() {
         GameStorage.clearGameData();
         this.savedLevel = DEFAULT_GAME_DATA.level;
+        this.warpSpawn = null;
+        this.usedWarps.clear();
         this.hasGun = DEFAULT_GAME_DATA.hasGun;
         this.hasJetpack = DEFAULT_GAME_DATA.hasJetpack;
         this.infiniteJetpack = DEFAULT_GAME_DATA.infiniteJetpack;
