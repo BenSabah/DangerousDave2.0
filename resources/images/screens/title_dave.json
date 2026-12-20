@@ -2,82 +2,82 @@
   "frames": {
     "title_dave_0.png": {
       "frame": {
-        "x": 1,
-        "y": 1,
-        "w": 112,
-        "h": 47
+        "x": 0,
+        "y": 0,
+        "w": 114,
+        "h": 48
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 112,
-        "h": 47
+        "w": 114,
+        "h": 48
       },
       "sourceSize": {
-        "w": 112,
-        "h": 47
+        "w": 114,
+        "h": 48
       }
     },
     "title_dave_1.png": {
       "frame": {
-        "x": 115,
-        "y": 1,
-        "w": 112,
-        "h": 47
+        "x": 114,
+        "y": 0,
+        "w": 114,
+        "h": 48
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 112,
-        "h": 47
+        "w": 114,
+        "h": 48
       },
       "sourceSize": {
-        "w": 112,
-        "h": 47
+        "w": 114,
+        "h": 48
       }
     },
     "title_dave_2.png": {
       "frame": {
-        "x": 229,
-        "y": 1,
-        "w": 112,
-        "h": 47
+        "x": 228,
+        "y": 0,
+        "w": 114,
+        "h": 48
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 112,
-        "h": 47
+        "w": 114,
+        "h": 48
       },
       "sourceSize": {
-        "w": 112,
-        "h": 47
+        "w": 114,
+        "h": 48
       }
     },
     "title_dave_3.png": {
       "frame": {
-        "x": 343,
-        "y": 1,
-        "w": 112,
-        "h": 47
+        "x": 342,
+        "y": 0,
+        "w": 114,
+        "h": 48
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 112,
-        "h": 47
+        "w": 114,
+        "h": 48
       },
       "sourceSize": {
-        "w": 112,
-        "h": 47
+        "w": 114,
+        "h": 48
       }
     }
   },
@@ -96,7 +96,7 @@
     "format": "RGBA8888",
     "size": {
       "w": 456,
-      "h": 49
+      "h": 48
     },
     "scale": "1"
   }

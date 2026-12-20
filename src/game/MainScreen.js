@@ -1,5 +1,6 @@
 import * as PIXI from 'pixi.js';
 import appConfig from '../config/app.config';
+import Utils from '../Utils';
 import { BLOCKS } from './Constants';
 import Block from './blocks/Block';
 import BitmapText from './BitmapText';
@@ -111,6 +112,7 @@ export default class MainScreen extends PIXI.Container {
         this.statusContainer = new PIXI.Container();
         this.startPrompt = null;
         this.highScoreCursorText = null;
+        this.highScoreEntryRow = null;
         this.enteringHighScore = Boolean(
             (this.options.gameOver || this.options.completed) &&
                 typeof this.options.score === 'number' &&
@@ -135,10 +137,10 @@ export default class MainScreen extends PIXI.Container {
 
         if (titleFrames && titleFrames.length > 0) {
             this.logoSprite = new PIXI.AnimatedSprite(titleFrames);
-            this.logoSprite.animationSpeed = 0.16;
+            this.logoSprite.animationSpeed = 7 / 36;
             this.logoSprite.play();
             const logoWidth = titleFrames[0].width || 112;
-            this.logoSprite.position.set(Math.floor((width - logoWidth) / 2), 2);
+            this.logoSprite.position.set(Math.floor((width - logoWidth) / 2), 0);
             this.addChild(this.logoSprite);
         } else {
             const fallbackTitle = new BitmapText(resources, 'DANGEROUS DAVE', { font: 'white', tint: 0xffff55 });
@@ -184,9 +186,7 @@ export default class MainScreen extends PIXI.Container {
 
         this.handleStart = this.handleStart.bind(this);
         this.onKeyDown = this.onKeyDown.bind(this);
-        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-            window.addEventListener('keydown', this.onKeyDown);
-        }
+        this.removeKeyListener = Utils.addWindowListener('keydown', this.onKeyDown);
     }
 
     renderTitleCastle(width) {
@@ -222,12 +222,38 @@ export default class MainScreen extends PIXI.Container {
         return previewRows.slice(0, 5);
     }
 
-    renderStatusAndHighScores(width) {
-        const removed = this.statusContainer.removeChildren();
-        for (let i = 0; i < removed.length; i++) {
-            if (typeof removed[i].destroy === 'function') removed[i].destroy({ children: true });
+    formatHighScoreLine(row) {
+        let displayName = String(row.name || '');
+        if (row.isNew) {
+            const cursor = this.enteredName.length < 8 && this.cursorVisible ? '_' : '';
+            displayName = `${this.enteredName}${cursor}`.padEnd(8, ' ');
+        } else {
+            displayName = displayName.padEnd(8, ' ');
         }
+        const levelCol = ` ${String(row.level).padStart(2, '0')}  `;
+        const cheatedCol = row.cheated ? '   X   ' : '       ';
+        return `${String(row.score).padStart(5, '0')}   ${displayName}   ${levelCol}   ${cheatedCol}`;
+    }
+
+    applyCheatedMarkTint(line, lineStr, cheated) {
+        const markIndex = cheated ? lineStr.lastIndexOf('X') : -1;
+        if (markIndex !== -1 && line.children[markIndex]) {
+            line.children[markIndex].tint = 0xff5555;
+        }
+    }
+
+    updateHighScoreCursorDisplay() {
+        if (!this.highScoreCursorText || !this.highScoreEntryRow) return;
+        const lineStr = this.formatHighScoreLine(this.highScoreEntryRow);
+        this.highScoreCursorText.setText(lineStr);
+        this.applyCheatedMarkTint(this.highScoreCursorText, lineStr, this.highScoreEntryRow.cheated);
+        this.highScoreCursorText.x = Math.floor((appConfig.APP_WIDTH - this.highScoreCursorText.textWidth) / 2);
+    }
+
+    renderStatusAndHighScores(width) {
+        Utils.clearContainer(this.statusContainer);
         this.highScoreCursorText = null;
+        this.highScoreEntryRow = null;
 
         const headingText = this.enteringHighScore
             ? 'YOU GOT A HIGH SCORE!'
@@ -260,28 +286,17 @@ export default class MainScreen extends PIXI.Container {
         const scores = this.getDisplayHighScores();
         for (let i = 0; i < scores.length; i++) {
             const row = scores[i];
-            let displayName = String(row.name || '');
-            if (row.isNew) {
-                const cursor = this.enteredName.length < 8 && this.cursorVisible ? '_' : '';
-                displayName = `${this.enteredName}${cursor}`.padEnd(8, ' ');
-            } else {
-                displayName = displayName.padEnd(8, ' ');
-            }
-            const levelCol = ` ${String(row.level).padStart(2, '0')}  `;
-            const cheatedCol = row.cheated ? '   X   ' : '       ';
-            const lineStr = `${String(row.score).padStart(5, '0')}   ${displayName}   ${levelCol}   ${cheatedCol}`;
+            const lineStr = this.formatHighScoreLine(row);
             const line = new BitmapText(this.resources, lineStr, {
                 font: 'white',
                 tint: row.isNew ? 0xffff55 : 0xffffff,
             });
-            const markIndex = row.cheated ? lineStr.lastIndexOf('X') : -1;
-            if (markIndex !== -1 && line.children[markIndex]) {
-                line.children[markIndex].tint = 0xff5555;
-            }
+            this.applyCheatedMarkTint(line, lineStr, row.cheated);
             line.position.set(Math.floor((width - line.textWidth) / 2), 116 + i * 10);
             this.statusContainer.addChild(line);
             if (row.isNew) {
                 this.highScoreCursorText = line;
+                this.highScoreEntryRow = row;
             }
         }
     }
@@ -305,7 +320,7 @@ export default class MainScreen extends PIXI.Container {
         if (this.cursorTimer >= 18) {
             this.cursorTimer = 0;
             this.cursorVisible = !this.cursorVisible;
-            this.renderStatusAndHighScores(appConfig.APP_WIDTH);
+            this.updateHighScoreCursorDisplay();
         }
     }
 
@@ -369,8 +384,9 @@ export default class MainScreen extends PIXI.Container {
     }
 
     destroy(options) {
-        if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
-            window.removeEventListener('keydown', this.onKeyDown);
+        if (this.removeKeyListener) {
+            this.removeKeyListener();
+            this.removeKeyListener = null;
         }
         super.destroy(options);
     }
