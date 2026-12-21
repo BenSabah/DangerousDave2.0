@@ -205,9 +205,8 @@ function stampAllImages(rootDir = path.resolve(__dirname, '..'), commentText = C
     for (const filePath of files) {
         const rel = path.relative(rootDir, filePath).replace(/\\/g, '/');
         const ext = path.extname(filePath).toLowerCase();
-        const changed = ext === '.png'
-            ? ensurePngComment(filePath, commentText)
-            : ensureJpegComment(filePath, commentText);
+        const changed =
+            ext === '.png' ? ensurePngComment(filePath, commentText) : ensureJpegComment(filePath, commentText);
         if (changed) {
             updated.push(rel);
         } else {
@@ -219,7 +218,9 @@ function stampAllImages(rootDir = path.resolve(__dirname, '..'), commentText = C
 
 if (require.main === module) {
     const result = stampAllImages();
-    console.log(`Checked ${result.total} images (${result.updated.length} updated, ${result.unchanged.length} unchanged).`);
+    console.log(
+        `Checked ${result.total} images (${result.updated.length} updated, ${result.unchanged.length} unchanged).`
+    );
     for (const rel of result.updated) {
         console.log(`  UPDATED: ${rel}`);
     }

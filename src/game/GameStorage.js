@@ -39,7 +39,8 @@ export default class GameStorage {
         const level = Number.isInteger(parsedLevel) && parsedLevel > 0 ? parsedLevel : DEFAULT_GAME_DATA.level;
 
         const parsedScore = Number(raw.score);
-        const score = Number.isFinite(parsedScore) && parsedScore >= 0 ? Math.floor(parsedScore) : DEFAULT_GAME_DATA.score;
+        const score =
+            Number.isFinite(parsedScore) && parsedScore >= 0 ? Math.floor(parsedScore) : DEFAULT_GAME_DATA.score;
 
         const parsedLives = Number(raw.lives);
         const lives = Number.isInteger(parsedLives) && parsedLives >= 0 ? parsedLives : DEFAULT_GAME_DATA.lives;
@@ -56,8 +57,8 @@ export default class GameStorage {
             Number.isFinite(parsedFuel) && parsedFuel >= 0
                 ? Math.min(100, Math.floor(parsedFuel))
                 : hasJetpack
-                  ? 100
-                  : 0;
+                ? 100
+                : 0;
 
         return {
             level,
@@ -157,7 +158,9 @@ export default class GameStorage {
     }
 
     static sanitizeHighScoreName(rawName = 'DAVE') {
-        let clean = String(rawName || 'DAVE').trim().toUpperCase();
+        let clean = String(rawName || 'DAVE')
+            .trim()
+            .toUpperCase();
         if (clean.endsWith('*-CHEATED')) {
             clean = clean.slice(0, -'*-CHEATED'.length);
         } else if (clean.endsWith('-CHEATED')) {
@@ -167,7 +170,9 @@ export default class GameStorage {
     }
 
     static normalizeHighScoreEntry(item) {
-        const raw = String((item && item.name) || 'DAVE').trim().toUpperCase();
+        const raw = String((item && item.name) || 'DAVE')
+            .trim()
+            .toUpperCase();
         const hasLegacySuffix = raw.endsWith('*-CHEATED') || raw.endsWith('-CHEATED');
         return {
             name: GameStorage.sanitizeHighScoreName(raw),
@@ -234,9 +239,12 @@ export default class GameStorage {
         }
         return {
             soundEnabled: parsed.soundEnabled !== false,
-            shootKey: typeof parsed.shootKey === 'string' && parsed.shootKey ? parsed.shootKey : DEFAULT_SETTINGS.shootKey,
+            shootKey:
+                typeof parsed.shootKey === 'string' && parsed.shootKey ? parsed.shootKey : DEFAULT_SETTINGS.shootKey,
             jetpackKey:
-                typeof parsed.jetpackKey === 'string' && parsed.jetpackKey ? parsed.jetpackKey : DEFAULT_SETTINGS.jetpackKey,
+                typeof parsed.jetpackKey === 'string' && parsed.jetpackKey
+                    ? parsed.jetpackKey
+                    : DEFAULT_SETTINGS.jetpackKey,
             colorScheme: GameStorage.normalizeColorScheme(parsed.colorScheme),
         };
     }

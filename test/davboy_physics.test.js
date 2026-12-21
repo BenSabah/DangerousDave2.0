@@ -141,7 +141,9 @@ const mockResources = {
                         'dave_jetpack_1.png': makeTex('jet_1'),
                         'dave_jetpack_2.png': makeTex('jet_2'),
                     },
-                    animations: { dave_jetpack: [makeTex('jet_0'), makeTex('jet_1'), makeTex('jet_2'), makeTex('jet_1')] },
+                    animations: {
+                        dave_jetpack: [makeTex('jet_0'), makeTex('jet_1'), makeTex('jet_2'), makeTex('jet_1')],
+                    },
                 },
             },
         },
@@ -236,7 +238,11 @@ const idle = () => ({ left: false, right: false, up: false, down: false, jumpPre
     d1.x = 60 * 16;
     d1.y = 144;
     d1.update(1, { ...idle(), up: true }, lvl1);
-    assert.strictEqual(d1.isClimbing, true, 'Pressing UP below L1 col 60 TREE_TRUNK must start climbing via (x+6, y-2)');
+    assert.strictEqual(
+        d1.isClimbing,
+        true,
+        'Pressing UP below L1 col 60 TREE_TRUNK must start climbing via (x+6, y-2)'
+    );
 
     // Climb all the way to the top of col 60 trunk (row 3 -> row 2 BLANK)
     let vaultedIntoJump = false;
@@ -289,7 +295,11 @@ const idle = () => ({ left: false, right: false, up: false, down: false, jumpPre
     for (let f = 0; f < 5; f++) {
         dave.update(1, idle(), lvl1);
     }
-    assert.strictEqual(dave.isDying, false, 'Standing on col 26 DIRT beside col 27 FIRE must not prematurely kill Dave');
+    assert.strictEqual(
+        dave.isDying,
+        false,
+        'Standing on col 26 DIRT beside col 27 FIRE must not prematurely kill Dave'
+    );
     for (let f = 0; f < 25 && !dave.isDying; f++) {
         dave.update(1, { ...idle(), right: true }, lvl1);
     }
@@ -319,9 +329,15 @@ const idle = () => ({ left: false, right: false, up: false, down: false, jumpPre
 {
     const BaseLevel = loadEsModule(path.join(repoRoot, 'src/game/levels/BaseLevel.js')).default;
     class WrapTestLevel extends BaseLevel {
-        getHeaderDimensions() { return { x: 0, y: 0, width: 20, height: 1 }; }
-        getGameScreenDimensions() { return { x: 0, y: 1, width: 20, height: 10 }; }
-        getFooterDimensions() { return { x: 0, y: 11, width: 20, height: 2 }; }
+        getHeaderDimensions() {
+            return { x: 0, y: 0, width: 20, height: 1 };
+        }
+        getGameScreenDimensions() {
+            return { x: 0, y: 1, width: 20, height: 10 };
+        }
+        getFooterDimensions() {
+            return { x: 0, y: 11, width: 20, height: 2 };
+        }
         getLevelMap() {
             const map = Array.from({ length: 10 }, () => Array(20).fill(BLOCKS.BLANK));
             // Ceiling gap at col 5 (row 0 = BLANK), floor gap at col 5 (row 9 = BLANK), solid rest
@@ -335,7 +351,9 @@ const idle = () => ({ left: false, right: false, up: false, down: false, jumpPre
             map[4][5] = BLOCKS.REDBRICK;
             return map;
         }
-        getDaveInitPosition() { return { x: 5, y: 8 }; }
+        getDaveInitPosition() {
+            return { x: 5, y: 8 };
+        }
     }
     const model = new MyModel();
     const wrapLvl = new WrapTestLevel(mockResources, model);
@@ -360,30 +378,54 @@ const idle = () => ({ left: false, right: false, up: false, down: false, jumpPre
         }
     }
     assert.strictEqual(wrappedPast256, true, `Falling through bottom gap must wrap modulo 256 to top (maxY=${maxY})`);
-    assert.strictEqual(landedTopHalf, true, `After wrapping from bottom to top, Dave should fall onto row 4 platform (y=${dave.y})`);
+    assert.strictEqual(
+        landedTopHalf,
+        true,
+        `After wrapping from bottom to top, Dave should fall onto row 4 platform (y=${dave.y})`
+    );
 }
 
 // 9. Verify spawn blink & freeze until first player movement (even in mid-air), pausing enemies/camera
 {
     const BaseLevel = loadEsModule(path.join(repoRoot, 'src/game/levels/BaseLevel.js')).default;
     class MidAirSpawnLevel extends BaseLevel {
-        getHeaderDimensions() { return { x: 0, y: 0, width: 20, height: 1 }; }
-        getGameScreenDimensions() { return { x: 0, y: 1, width: 20, height: 10 }; }
-        getFooterDimensions() { return { x: 0, y: 11, width: 20, height: 2 }; }
+        getHeaderDimensions() {
+            return { x: 0, y: 0, width: 20, height: 1 };
+        }
+        getGameScreenDimensions() {
+            return { x: 0, y: 1, width: 20, height: 10 };
+        }
+        getFooterDimensions() {
+            return { x: 0, y: 11, width: 20, height: 2 };
+        }
         getLevelMap() {
             const map = Array.from({ length: 10 }, () => Array(20).fill(BLOCKS.BLANK));
             for (let c = 0; c < 20; c++) map[9][c] = BLOCKS.REDBRICK;
             return map;
         }
-        getDaveInitPosition() { return { x: 5, y: 2 }; } // row 2 = y=48 (mid-air above row 9 floor)
+        getDaveInitPosition() {
+            return { x: 5, y: 2 };
+        } // row 2 = y=48 (mid-air above row 9 floor)
     }
     let fallSoundPlayed = 0;
     let soundPlaying = false;
-    const soundMock = { isPlaying: () => soundPlaying, playFalling: () => { fallSoundPlayed++; soundPlaying = true; } };
+    const soundMock = {
+        isPlaying: () => soundPlaying,
+        playFalling: () => {
+            fallSoundPlayed++;
+            soundPlaying = true;
+        },
+    };
     const model = new MyModel();
     const spawnLvl = new MidAirSpawnLevel(mockResources, model);
     let enemyUpdates = 0;
-    spawnLvl.enemies.push({ alive: true, isOnScreen: () => false, update() { enemyUpdates++; } });
+    spawnLvl.enemies.push({
+        alive: true,
+        isOnScreen: () => false,
+        update() {
+            enemyUpdates++;
+        },
+    });
 
     const dave = model.getDave();
     const spawnX = dave.x;
@@ -395,7 +437,11 @@ const idle = () => ({ left: false, right: false, up: false, down: false, jumpPre
         spawnLvl.update(1, idle(), soundMock);
         visibilities.push(dave.dave.visible);
         assert.strictEqual(dave.x, spawnX, `Dave X must remain frozen while idle on spawn (frame ${f})`);
-        assert.strictEqual(dave.y, spawnY, `Dave Y must remain frozen even in mid-air while idle on spawn (frame ${f})`);
+        assert.strictEqual(
+            dave.y,
+            spawnY,
+            `Dave Y must remain frozen even in mid-air while idle on spawn (frame ${f})`
+        );
     }
     assert.strictEqual(dave.waitingToStart, true, 'Dave must stay waitingToStart without input');
     assert.strictEqual(visibilities[0], false, 'Spawn blink frames 0..9 should hide Dave');
@@ -431,7 +477,11 @@ const idle = () => ({ left: false, right: false, up: false, down: false, jumpPre
     dave.x = target.x - 16; // adjacent left cell (floor(x/16) -> 2x2 cell covers col and col+1, matching Davboy.EXE)
     dave.y = target.y;
     dave.update(1, { ...idle(), right: true }, lvl5);
-    assert.strictEqual(model.getScore(), scoreBefore + target.points, 'Flying across collectable with Jetpack must collect it via 2x2 grid');
+    assert.strictEqual(
+        model.getScore(),
+        scoreBefore + target.points,
+        'Flying across collectable with Jetpack must collect it via 2x2 grid'
+    );
 }
 
 console.log('ALL DAVBOY PHYSICS & CLIMBING VERIFICATION CHECKS PASSED!');

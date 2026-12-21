@@ -124,7 +124,10 @@ export default class OptionDialog {
         const images = this.resources && this.resources.images ? this.resources.images : {};
         const promptSheet = images.prompt && images.prompt.spritesheet;
         const frames =
-            promptSheet && promptSheet.animations && promptSheet.animations.prompt && promptSheet.animations.prompt.length
+            promptSheet &&
+            promptSheet.animations &&
+            promptSheet.animations.prompt &&
+            promptSheet.animations.prompt.length
                 ? promptSheet.animations.prompt
                 : null;
         if (!frames) return null;
@@ -289,7 +292,10 @@ export default class OptionDialog {
             for (let i = 0; i < footerLines.length; i++) {
                 const line = footerLines[i];
                 const text = new BitmapText(this.resources, line, { font: 'black' });
-                text.position.set(box.textX + Math.floor((box.innerW - line.length * DIALOG_CELL_SIZE) / 2), footerY + i * 9);
+                text.position.set(
+                    box.textX + Math.floor((box.innerW - line.length * DIALOG_CELL_SIZE) / 2),
+                    footerY + i * 9
+                );
                 this.overlay.addChild(text);
             }
         }

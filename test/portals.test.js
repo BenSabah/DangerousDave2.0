@@ -56,14 +56,14 @@ const pixiMock = {
 };
 
 const origLoad = Module._load;
-Module._load = function (request, parent, isMain) {
+Module._load = function(request, parent, isMain) {
     if (request === 'pixi.js') return pixiMock;
     return origLoad.apply(this, arguments);
 };
 
 // Compile .js files inside src/ on the fly via @babel/core
 const origJsHandler = require.extensions['.js'];
-require.extensions['.js'] = function (module, filename) {
+require.extensions['.js'] = function(module, filename) {
     if (filename.startsWith(path.join(repoRoot, 'src'))) {
         const source = fs.readFileSync(filename, 'utf8');
         const { code } = babel.transformSync(source, {
@@ -175,7 +175,11 @@ const level2 = new MultiPortalLevel(resources, model2, lm2);
 const trophy = level2.getCollectableBlocks()[0];
 level2.collectBlock(trophy);
 assert.strictEqual(level2.hasTrophy, true);
-assert.strictEqual(level2.checkPortalInteraction(level2.portalBlocks[0].getHitbox()), true, 'Door 0 unlocked after trophy');
+assert.strictEqual(
+    level2.checkPortalInteraction(level2.portalBlocks[0].getHitbox()),
+    true,
+    'Door 0 unlocked after trophy'
+);
 assert.deepStrictEqual(calls2, [{ type: 'loadLevel', dest: LEVELS.LEVEL_2 }]);
 assert.strictEqual(model2.getScore(), 1000 + 2000, 'Trophy (1000) + Door (2000) points awarded');
 
@@ -184,7 +188,11 @@ const model3 = new MyModel();
 const { manager: lm3, calls: calls3 } = makeFakeLevelManager(model3);
 const level3 = new MultiPortalLevel(resources, model3, lm3);
 level3.collectBlock(level3.getCollectableBlocks()[0]);
-assert.strictEqual(level3.checkPortalInteraction(level3.portalBlocks[1].getHitbox()), true, 'Door 1 unlocked after trophy');
+assert.strictEqual(
+    level3.checkPortalInteraction(level3.portalBlocks[1].getHitbox()),
+    true,
+    'Door 1 unlocked after trophy'
+);
 assert.deepStrictEqual(calls3, [{ type: 'loadLevel', dest: LEVELS.LEVEL_1 }]);
 
 // 4. Test LevelManager.normalizeLevelId

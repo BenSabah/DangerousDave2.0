@@ -47,12 +47,7 @@ export default class GameOverScreen extends PIXI.Container {
         bg.endFill();
         this.addChild(bg);
 
-        this.header = new Header(
-            model,
-            { x: 0, y: 0, width: 20, height: 1 },
-            resources,
-            null
-        );
+        this.header = new Header(model, { x: 0, y: 0, width: 20, height: 1 }, resources, null);
         this.addChild(this.header);
 
         this.bannerContainer = new PIXI.Container();
@@ -181,8 +176,8 @@ export default class GameOverScreen extends PIXI.Container {
         const headingText = this.enteringHighScore
             ? 'YOU GOT A HIGH SCORE!'
             : this.options.completed
-              ? 'YOU FINISHED THE GAME!'
-              : 'GAME OVER';
+            ? 'YOU FINISHED THE GAME!'
+            : 'GAME OVER';
         const headingColor = this.enteringHighScore ? 0xffff55 : this.options.completed ? 0x55ff55 : 0xff5555;
         const heading = new BitmapText(this.resources, headingText, { font: 'white', tint: headingColor });
         heading.position.set(Math.floor((width - heading.textWidth) / 2), 34);
@@ -305,7 +300,13 @@ export default class GameOverScreen extends PIXI.Container {
             if (typeof event.preventDefault === 'function') {
                 event.preventDefault();
             }
-            if (code === 'Enter' || code === 'NumpadEnter' || key === 'Enter' || code === 'Escape' || key === 'Escape') {
+            if (
+                code === 'Enter' ||
+                code === 'NumpadEnter' ||
+                key === 'Enter' ||
+                code === 'Escape' ||
+                key === 'Escape'
+            ) {
                 this.commitHighScoreEntry();
                 return;
             }

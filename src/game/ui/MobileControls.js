@@ -410,11 +410,7 @@ export default class MobileControls {
         const sx = ((clientX - rect.left) / rect.width) * this.stageWidth;
         const sy = ((clientY - rect.top) / rect.height) * this.stageHeight;
         const inCircle = (obj, r) => Boolean(obj && Math.hypot(sx - obj.x, sy - obj.y) <= r);
-        return (
-            inCircle(this.joystickContainer, 112) ||
-            inCircle(this.altButton, 68) ||
-            inCircle(this.ctrlButton, 68)
-        );
+        return inCircle(this.joystickContainer, 112) || inCircle(this.altButton, 68) || inCircle(this.ctrlButton, 68);
     }
 
     bindStageFallbackRelease() {

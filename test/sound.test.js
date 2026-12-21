@@ -37,14 +37,25 @@ global.window = {
             this.state = 'running';
             this.destination = { id: 'dest' };
         }
-        get currentTime() { return fakeTime; }
-        resume() { return Promise.resolve(); }
-        close() { ctxClosed = true; return Promise.resolve(); }
+        get currentTime() {
+            return fakeTime;
+        }
+        resume() {
+            return Promise.resolve();
+        }
+        close() {
+            ctxClosed = true;
+            return Promise.resolve();
+        }
         createGain() {
             return {
                 gain: {
-                    cancelScheduledValues(t) { events.push({ target: 'gain', op: 'cancel', t }); },
-                    setValueAtTime(v, t) { events.push({ target: 'gain', op: 'set', v, t }); },
+                    cancelScheduledValues(t) {
+                        events.push({ target: 'gain', op: 'cancel', t });
+                    },
+                    setValueAtTime(v, t) {
+                        events.push({ target: 'gain', op: 'set', v, t });
+                    },
                 },
                 connect() {},
                 disconnect() {},
@@ -54,13 +65,21 @@ global.window = {
             return {
                 type: '',
                 frequency: {
-                    cancelScheduledValues(t) { events.push({ target: 'freq', op: 'cancel', t }); },
-                    setValueAtTime(v, t) { events.push({ target: 'freq', op: 'set', v, t }); },
+                    cancelScheduledValues(t) {
+                        events.push({ target: 'freq', op: 'cancel', t });
+                    },
+                    setValueAtTime(v, t) {
+                        events.push({ target: 'freq', op: 'set', v, t });
+                    },
                 },
                 connect() {},
-                disconnect() { oscDisconnected = true; },
+                disconnect() {
+                    oscDisconnected = true;
+                },
                 start() {},
-                stop() { oscStopped = true; },
+                stop() {
+                    oscStopped = true;
+                },
             };
         }
     },

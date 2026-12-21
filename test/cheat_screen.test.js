@@ -33,21 +33,58 @@ class FakeDisplayObject {
         this.children = [];
         this.parent = null;
         this.filters = null;
-        this.position = { set: (x, y = x) => { this.x = x; this.y = y; } };
-        this.scale = { x: 1, y: 1, set: (x, y = x) => { this.scale.x = x; this.scale.y = y; } };
-        this.anchor = { x: 0, y: 0, set: (x, y = x) => { this.anchor.x = x; this.anchor.y = y; } };
+        this.position = {
+            set: (x, y = x) => {
+                this.x = x;
+                this.y = y;
+            },
+        };
+        this.scale = {
+            x: 1,
+            y: 1,
+            set: (x, y = x) => {
+                this.scale.x = x;
+                this.scale.y = y;
+            },
+        };
+        this.anchor = {
+            x: 0,
+            y: 0,
+            set: (x, y = x) => {
+                this.anchor.x = x;
+                this.anchor.y = y;
+            },
+        };
         this.listeners = {};
     }
-    addChild(child) { child.parent = this; this.children.push(child); return child; }
-    removeChild(child) { const i = this.children.indexOf(child); if (i !== -1) this.children.splice(i, 1); return child; }
-    removeChildren() { const old = this.children; this.children = []; return old; }
-    on(evt, fn) { (this.listeners[evt] ||= []).push(fn); }
-    destroy() { this.children = []; }
+    addChild(child) {
+        child.parent = this;
+        this.children.push(child);
+        return child;
+    }
+    removeChild(child) {
+        const i = this.children.indexOf(child);
+        if (i !== -1) this.children.splice(i, 1);
+        return child;
+    }
+    removeChildren() {
+        const old = this.children;
+        this.children = [];
+        return old;
+    }
+    on(evt, fn) {
+        (this.listeners[evt] ||= []).push(fn);
+    }
+    destroy() {
+        this.children = [];
+    }
 }
 
 const listeners = {};
 global.window = {
-    addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
+    addEventListener(type, fn) {
+        (listeners[type] ||= []).push(fn);
+    },
     removeEventListener(type, fn) {
         if (!listeners[type]) return;
         const i = listeners[type].indexOf(fn);
@@ -68,7 +105,10 @@ global.document = {
         const eq = kv.indexOf('=');
         const name = kv.slice(0, eq);
         const value = kv.slice(eq + 1);
-        const entries = cookieStore.split(';').map(s => s.trim()).filter(s => s && !s.startsWith(`${name}=`));
+        const entries = cookieStore
+            .split(';')
+            .map(s => s.trim())
+            .filter(s => s && !s.startsWith(`${name}=`));
         if (!val.includes('max-age=0')) entries.push(`${name}=${value}`);
         cookieStore = entries.join('; ');
     },
@@ -76,12 +116,33 @@ global.document = {
 
 global.PIXI = {
     Container: class extends FakeDisplayObject {},
-    Sprite: class extends FakeDisplayObject { constructor(tex) { super(); this.texture = tex || { width: 16, height: 16 }; } },
-    Text: class extends FakeDisplayObject { constructor(t = '') { super(); this.text = t; } },
-    AnimatedSprite: class extends FakeDisplayObject { constructor(frames) { super(); this.frames = frames || []; } play() {} },
+    Sprite: class extends FakeDisplayObject {
+        constructor(tex) {
+            super();
+            this.texture = tex || { width: 16, height: 16 };
+        }
+    },
+    Text: class extends FakeDisplayObject {
+        constructor(t = '') {
+            super();
+            this.text = t;
+        }
+    },
+    AnimatedSprite: class extends FakeDisplayObject {
+        constructor(frames) {
+            super();
+            this.frames = frames || [];
+        }
+        play() {}
+    },
     Graphics: class extends FakeDisplayObject {
-        constructor() { super(); this.strokes = []; }
-        lineStyle(w, c) { this.strokes.push({ w, c }); }
+        constructor() {
+            super();
+            this.strokes = [];
+        }
+        lineStyle(w, c) {
+            this.strokes.push({ w, c });
+        }
         beginFill() {}
         drawRect() {}
         endFill() {}
@@ -89,9 +150,15 @@ global.PIXI = {
     Texture: { EMPTY: { width: 16, height: 16 } },
     filters: {
         ColorMatrixFilter: class {
-            constructor() { this.mode = null; }
-            desaturate() { this.mode = 'grey-scale'; }
-            contrast() { this.mode = 'high-contrast'; }
+            constructor() {
+                this.mode = null;
+            }
+            desaturate() {
+                this.mode = 'grey-scale';
+            }
+            contrast() {
+                this.mode = 'high-contrast';
+            }
         },
     },
 };
@@ -170,7 +237,14 @@ async function run() {
     const fk = new FunctionKeyController(appContainer, mockResources, model, fakeLevelManager, cheat, panel);
 
     const dispatch = (code, key = '') =>
-        global.window.dispatchEvent({ type: 'keydown', code, key, preventDefault() {}, stopPropagation() {}, target: {} });
+        global.window.dispatchEvent({
+            type: 'keydown',
+            code,
+            key,
+            preventDefault() {},
+            stopPropagation() {},
+            target: {},
+        });
 
     // 1. F2 opens Control Panel (3 rows: SETTINGS, DATA, SAVE/CANCEL)
     dispatch('F2');
@@ -186,17 +260,17 @@ async function run() {
     assert.strictEqual(appContainer.filters[0].mode, 'grey-scale');
 
     panel.handleOpenKey('ArrowRight'); // sound
-    panel.handleOpenKey('Space');      // pending SFX OFF (deferred)
+    panel.handleOpenKey('Space'); // pending SFX OFF (deferred)
     assert.strictEqual(model.isSoundEnabled(), true, 'Sound must not apply before OK');
 
     panel.handleOpenKey('ArrowRight'); // debug
-    panel.handleOpenKey('Space');      // DEBUG previews live
+    panel.handleOpenKey('Space'); // DEBUG previews live
     assert.strictEqual(isDebugMode(), true);
     assert.strictEqual(debugSynced, true);
 
-    panel.handleOpenKey('ArrowDown');  // DATA row
-    panel.handleOpenKey('ArrowDown');  // action row (SAVE / CANCEL)
-    panel.cursorCol = 1;               // CANCEL
+    panel.handleOpenKey('ArrowDown'); // DATA row
+    panel.handleOpenKey('ArrowDown'); // action row (SAVE / CANCEL)
+    panel.cursorCol = 1; // CANCEL
     panel.handleOpenKey('Space');
     assert.strictEqual(panel.isOpen(), false);
     assert.strictEqual(model.getColorScheme(), 'regular', 'Color scheme must revert on CANCEL');
@@ -211,11 +285,11 @@ async function run() {
     panel.handleOpenKey('Space'); // grey-scale
     panel.handleOpenKey('Space'); // high-contrast
     panel.handleOpenKey('ArrowRight'); // sound
-    panel.handleOpenKey('Space');      // SFX OFF
+    panel.handleOpenKey('Space'); // SFX OFF
     panel.handleOpenKey('ArrowRight'); // debug
-    panel.handleOpenKey('Space');      // DEBUG ON
-    panel.handleOpenKey('ArrowDown');  // DATA row
-    panel.handleOpenKey('ArrowDown');  // SAVE/CANCEL
+    panel.handleOpenKey('Space'); // DEBUG ON
+    panel.handleOpenKey('ArrowDown'); // DATA row
+    panel.handleOpenKey('ArrowDown'); // SAVE/CANCEL
     panel.cursorCol = 0;
     panel.handleOpenKey('Space');
     assert.strictEqual(panel.isOpen(), false);
@@ -243,10 +317,10 @@ async function run() {
     GameStorage.recordHighScore(15000, 5, 'ABCD', false);
     dispatch('F2');
     panel.handleOpenKey('ArrowDown'); // DATA row (1,0 = RESET GAME)
-    panel.handleOpenKey('Space');     // mark RESET GAME
+    panel.handleOpenKey('Space'); // mark RESET GAME
     panel.handleOpenKey('ArrowDown'); // SAVE/CANCEL
     panel.cursorCol = 0;
-    panel.handleOpenKey('Space');     // SAVE
+    panel.handleOpenKey('Space'); // SAVE
     await new Promise(r => setTimeout(r, 0));
     assert.strictEqual(model.getScore(), 0, 'RESET GAME must reset score');
     assert.strictEqual(model.getLevel(), 1, 'RESET GAME must reset level to 1');
@@ -257,7 +331,11 @@ async function run() {
     assert.strictEqual(model.getColorScheme(), 'regular', 'RESET GAME must reset Control Panel color scheme');
     assert.strictEqual(model.isSoundEnabled(), true, 'RESET GAME must reset Control Panel sound setting');
     assert.strictEqual(isDebugMode(), false, 'RESET GAME must disable debug mode');
-    assert.strictEqual(GameStorage.loadHighScores()[0].name, 'BEN', 'RESET GAME must clear high score history back to defaults');
+    assert.strictEqual(
+        GameStorage.loadHighScores()[0].name,
+        'BEN',
+        'RESET GAME must clear high score history back to defaults'
+    );
     assert.strictEqual(mainScreenCalls, 1, 'RESET GAME should return to MainScreen like first launch');
 
     model.setScore(7777);
@@ -266,18 +344,22 @@ async function run() {
     model.setSoundEnabled(false);
     GameStorage.recordHighScore(16000, 3, 'EFGH', false);
     dispatch('F2');
-    panel.handleOpenKey('ArrowDown');  // DATA row (1,0)
+    panel.handleOpenKey('ArrowDown'); // DATA row (1,0)
     panel.handleOpenKey('ArrowRight'); // DATA row (1,1 = CLEAR DATA)
-    panel.handleOpenKey('Space');      // mark CLEAR DATA
-    panel.handleOpenKey('ArrowDown');  // SAVE/CANCEL
+    panel.handleOpenKey('Space'); // mark CLEAR DATA
+    panel.handleOpenKey('ArrowDown'); // SAVE/CANCEL
     panel.cursorCol = 0;
-    panel.handleOpenKey('Space');      // SAVE
+    panel.handleOpenKey('Space'); // SAVE
     await new Promise(r => setTimeout(r, 0));
     assert.strictEqual(model.getScore(), 0, 'CLEAR DATA must reset score');
     assert.strictEqual(model.getSavedLevel(), 1, 'CLEAR DATA must reset saved level');
     assert.strictEqual(model.getColorScheme(), 'regular', 'CLEAR DATA must reset color scheme');
     assert.strictEqual(model.isSoundEnabled(), true, 'CLEAR DATA must reset sound setting');
-    assert.strictEqual(GameStorage.loadHighScores()[0].name, 'BEN', 'CLEAR DATA must clear high score history back to defaults');
+    assert.strictEqual(
+        GameStorage.loadHighScores()[0].name,
+        'BEN',
+        'CLEAR DATA must clear high score history back to defaults'
+    );
     assert.strictEqual(mainScreenCalls, 2, 'RESET GAME and CLEAR DATA should return to Title Screen');
     loadCalls = 0;
 
@@ -292,7 +374,7 @@ async function run() {
     cheat.handleOpenKey('Space'); // pending GOD
     assert.strictEqual(model.isInvincible(), false, 'GOD must wait for OK');
     cheat.handleOpenKey('ArrowDown'); // SET LEVEL
-    cheat.handleOpenKey('Space');     // LVL 02
+    cheat.handleOpenKey('Space'); // LVL 02
     cheat.handleOpenKey('ArrowDown'); // OK/CANCEL
     cheat.cursorCol = 1; // CANCEL
     cheat.handleOpenKey('Space');
@@ -318,7 +400,9 @@ async function run() {
     assert.strictEqual(cheat.scoreInputDigits, '1234');
 
     const hasGreenBox = cheat.overlay.children.some(
-        c => c.children && c.children.some(ch => Array.isArray(ch.strokes) && ch.strokes.some(s => s.w === 2 && s.c === 0x00aa00))
+        c =>
+            c.children &&
+            c.children.some(ch => Array.isArray(ch.strokes) && ch.strokes.some(s => s.w === 2 && s.c === 0x00aa00))
     );
     assert.strictEqual(hasGreenBox, true, 'Activated powerups should be boxed cleanly like debug mode');
 

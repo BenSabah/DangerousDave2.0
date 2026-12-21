@@ -1,7 +1,31 @@
 import StandardLevel from './StandardLevel';
 import { BLOCKS, LEVELS } from '../Constants';
 
-const { BALL_PURPLE, BLANK, BLUEBRICK, CROWN, DIAMOND_BLUE, DIAMOND_RED, DIRT, DIRT_CORNER, DIRT_RED, DOOR, FIRE, GRABBERS, GRASS, GUN, JETPACK, PIPE, STARS, STARS_MOON, TREE_LEAFS, TREE_LEAFSCORNER, TREE_TRUNK, TROPHY, WATER } = BLOCKS;
+const {
+    BALL_PURPLE,
+    BLANK,
+    BLUEBRICK,
+    CROWN,
+    DIAMOND_BLUE,
+    DIAMOND_RED,
+    DIRT,
+    DIRT_CORNER,
+    DIRT_RED,
+    DOOR,
+    FIRE,
+    GRABBERS,
+    GRASS,
+    GUN,
+    JETPACK,
+    PIPE,
+    STARS,
+    STARS_MOON,
+    TREE_LEAFS,
+    TREE_LEAFSCORNER,
+    TREE_TRUNK,
+    TROPHY,
+    WATER,
+} = BLOCKS;
 const { LEVEL_2, LEVEL_6 } = LEVELS;
 
 export default class Level5 extends StandardLevel {
@@ -25,50 +49,86 @@ export default class Level5 extends StandardLevel {
 
     getEnemySpawns() {
         return [
-                {
-                        "x": 240,
-                        "y": 60,
-                        "pathIndex": 0,
-                        "fireCooldown": 10,
-                        "width": 24,
-                        "height": 21,
-                        "spritePrefix": "red_sun"
-                },
-                {
-                        "x": 520,
-                        "y": 60,
-                        "pathIndex": 0,
-                        "fireCooldown": 10,
-                        "width": 24,
-                        "height": 21,
-                        "spritePrefix": "red_sun"
-                },
-                {
-                        "x": 788,
-                        "y": 66,
-                        "pathIndex": 0,
-                        "fireCooldown": 10,
-                        "width": 24,
-                        "height": 21,
-                        "spritePrefix": "red_sun"
-                },
-                {
-                        "x": 1472,
-                        "y": 68,
-                        "pathIndex": 0,
-                        "fireCooldown": 10,
-                        "width": 24,
-                        "height": 21,
-                        "spritePrefix": "red_sun"
-                }
+            {
+                x: 240,
+                y: 60,
+                pathIndex: 0,
+                fireCooldown: 10,
+                width: 24,
+                height: 21,
+                spritePrefix: 'red_sun',
+            },
+            {
+                x: 520,
+                y: 60,
+                pathIndex: 0,
+                fireCooldown: 10,
+                width: 24,
+                height: 21,
+                spritePrefix: 'red_sun',
+            },
+            {
+                x: 788,
+                y: 66,
+                pathIndex: 0,
+                fireCooldown: 10,
+                width: 24,
+                height: 21,
+                spritePrefix: 'red_sun',
+            },
+            {
+                x: 1472,
+                y: 68,
+                pathIndex: 0,
+                fireCooldown: 10,
+                width: 24,
+                height: 21,
+                spritePrefix: 'red_sun',
+            },
         ];
     }
 
     getEnemyPath() {
-        return [[-2,3],[1,3],[-2,3],[-4,3],[-5,-2],[-2,-3],[-5,0],[-4,2],[-4,3],[0,0],[0,1],[-3,5],[-2,6],[-1,8],[2,10],[8,10],[12,8],[13,6],[10,6],[5,3],[4,-1],[4,-3],[3,-4],[2,-6],[1,-10],[-3,-11],[-7,-11],[0,-8],[3,-11],[-4,-7],[-6,-5],[-7,-3],[-5,2],[-2,3]];
+        return [
+            [-2, 3],
+            [1, 3],
+            [-2, 3],
+            [-4, 3],
+            [-5, -2],
+            [-2, -3],
+            [-5, 0],
+            [-4, 2],
+            [-4, 3],
+            [0, 0],
+            [0, 1],
+            [-3, 5],
+            [-2, 6],
+            [-1, 8],
+            [2, 10],
+            [8, 10],
+            [12, 8],
+            [13, 6],
+            [10, 6],
+            [5, 3],
+            [4, -1],
+            [4, -3],
+            [3, -4],
+            [2, -6],
+            [1, -10],
+            [-3, -11],
+            [-7, -11],
+            [0, -8],
+            [3, -11],
+            [-4, -7],
+            [-6, -5],
+            [-7, -3],
+            [-5, 2],
+            [-2, 3],
+        ];
     }
 
     getLevelMap() {
+        // prettier-ignore
         return [
             [
                 DIRT_CORNER, BLANK, STARS, TREE_LEAFSCORNER, TREE_LEAFS, { ...TREE_LEAFSCORNER, mirroredHor: true }, BLANK, BLANK, STARS, BLANK, BLANK, BLANK, STARS, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, STARS, BLANK, BLANK, BLANK, STARS, BLANK, BLANK, STARS, BLANK, BLANK, BLANK, STARS, BLANK, BLANK, STARS, BLANK, BLANK, STARS, BLANK, BLANK, BLANK, STARS, TREE_LEAFS, TREE_LEAFS, TREE_LEAFS, TREE_LEAFS, TREE_LEAFS, BLANK, STARS, BLANK, BLANK, BLANK, STARS, BLANK, STARS, BLANK, BLANK, BLANK, BLANK, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, DIRT, BLANK, DIRT, DIRT, DIRT, DIRT_CORNER,

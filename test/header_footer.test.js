@@ -92,13 +92,13 @@ const pixiMock = {
 };
 
 const origLoad = Module._load;
-Module._load = function (request) {
+Module._load = function(request) {
     if (request === 'pixi.js') return pixiMock;
     return origLoad.apply(this, arguments);
 };
 
 const origJsHandler = require.extensions['.js'];
-require.extensions['.js'] = function (module, filename) {
+require.extensions['.js'] = function(module, filename) {
     if (filename.startsWith(path.join(repoRoot, 'src'))) {
         const source = fs.readFileSync(filename, 'utf8');
         const { code } = babel.transformSync(source, {

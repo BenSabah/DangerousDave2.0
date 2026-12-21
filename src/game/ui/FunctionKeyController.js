@@ -146,8 +146,7 @@ export default class FunctionKeyController {
 
     isOverlayMenuOpen() {
         return Boolean(
-            (this.cheatScreen && this.cheatScreen.isOpen()) ||
-                (this.controlPanel && this.controlPanel.isOpen())
+            (this.cheatScreen && this.cheatScreen.isOpen()) || (this.controlPanel && this.controlPanel.isOpen())
         );
     }
 

@@ -1,7 +1,31 @@
 import StandardLevel from './StandardLevel';
 import { BLOCKS, LEVELS } from '../Constants';
 
-const { BALL_PURPLE, BLANK, BLUEBRICK, CROWN, DIAMOND_BLUE, DIAMOND_RED, DIRT, DOOR, FIRE, GRABBERS, GREY_BEAM, GUN, JETPACK, PIPE, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD_HOLE, REDBRICK, RING, STARS, STICK, TREE_LEAFS, TROPHY, WATER } = BLOCKS;
+const {
+    BALL_PURPLE,
+    BLANK,
+    BLUEBRICK,
+    CROWN,
+    DIAMOND_BLUE,
+    DIAMOND_RED,
+    DIRT,
+    DOOR,
+    FIRE,
+    GRABBERS,
+    GREY_BEAM,
+    GUN,
+    JETPACK,
+    PIPE,
+    PURPLE_SCAFFOLD,
+    PURPLE_SCAFFOLD_HOLE,
+    REDBRICK,
+    RING,
+    STARS,
+    STICK,
+    TREE_LEAFS,
+    TROPHY,
+    WATER,
+} = BLOCKS;
 const { LAST_SCREEN, LEVEL_1 } = LEVELS;
 
 export default class Level10 extends StandardLevel {
@@ -25,50 +49,69 @@ export default class Level10 extends StandardLevel {
 
     getEnemySpawns() {
         return [
-                {
-                        "x": 709,
-                        "y": 144,
-                        "pathIndex": 0,
-                        "fireCooldown": 20,
-                        "width": 16,
-                        "height": 20,
-                        "spritePrefix": "silver_crescent"
-                },
-                {
-                        "x": 1040,
-                        "y": 64,
-                        "pathIndex": 0,
-                        "fireCooldown": 20,
-                        "width": 16,
-                        "height": 20,
-                        "spritePrefix": "silver_crescent"
-                },
-                {
-                        "x": 1323,
-                        "y": 96,
-                        "pathIndex": 0,
-                        "fireCooldown": 10,
-                        "width": 16,
-                        "height": 20,
-                        "spritePrefix": "silver_crescent"
-                },
-                {
-                        "x": 819,
-                        "y": 44,
-                        "pathIndex": 0,
-                        "fireCooldown": 10,
-                        "width": 16,
-                        "height": 20,
-                        "spritePrefix": "silver_crescent"
-                }
+            {
+                x: 709,
+                y: 144,
+                pathIndex: 0,
+                fireCooldown: 20,
+                width: 16,
+                height: 20,
+                spritePrefix: 'silver_crescent',
+            },
+            {
+                x: 1040,
+                y: 64,
+                pathIndex: 0,
+                fireCooldown: 20,
+                width: 16,
+                height: 20,
+                spritePrefix: 'silver_crescent',
+            },
+            {
+                x: 1323,
+                y: 96,
+                pathIndex: 0,
+                fireCooldown: 10,
+                width: 16,
+                height: 20,
+                spritePrefix: 'silver_crescent',
+            },
+            {
+                x: 819,
+                y: 44,
+                pathIndex: 0,
+                fireCooldown: 10,
+                width: 16,
+                height: 20,
+                spritePrefix: 'silver_crescent',
+            },
         ];
     }
 
     getEnemyPath() {
-        return [[-5,0],[-6,0],[-13,0],[-21,0],[-30,0],[-29,0],[-17,0],[3,0],[5,0],[4,0],[15,0],[8,0],[20,0],[19,0],[17,0],[12,0],[18,0]];
+        return [
+            [-5, 0],
+            [-6, 0],
+            [-13, 0],
+            [-21, 0],
+            [-30, 0],
+            [-29, 0],
+            [-17, 0],
+            [3, 0],
+            [5, 0],
+            [4, 0],
+            [15, 0],
+            [8, 0],
+            [20, 0],
+            [19, 0],
+            [17, 0],
+            [12, 0],
+            [18, 0],
+        ];
     }
 
     getLevelMap() {
+        // prettier-ignore
         return [
             [
                 REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, BLANK, BLANK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, DIRT, BALL_PURPLE, DIRT, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLANK, BLANK, DIRT, DIRT,

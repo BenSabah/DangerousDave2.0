@@ -88,7 +88,10 @@ export default class CheatScreen extends OptionDialog {
         if (!this.pending) return;
         const levels = this.getAvailableLevels();
         if (!levels.length) return;
-        const currentIdx = Math.max(0, levels.findIndex(id => String(id) === String(this.pending.level)));
+        const currentIdx = Math.max(
+            0,
+            levels.findIndex(id => String(id) === String(this.pending.level))
+        );
         const nextIdx = (((currentIdx + delta) % levels.length) + levels.length) % levels.length;
         this.pending.level = levels[nextIdx];
         this.statusMessage = '';

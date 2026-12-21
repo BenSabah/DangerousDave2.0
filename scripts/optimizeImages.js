@@ -307,7 +307,7 @@ function analyzeColors(rgba, width, height) {
         if (a !== 255) allOpaque = false;
         if (r !== g || g !== b) allGray = false;
 
-        const key = (((r << 24) | (g << 16) | (b << 8) | a) >>> 0);
+        const key = ((r << 24) | (g << 16) | (b << 8) | a) >>> 0;
         let entry = colorMap.get(key);
         if (!entry) {
             entry = { r, g, b, a, count: 0, firstIdx: i };
@@ -339,7 +339,7 @@ function encodeIndexedCandidate(rgba, width, height, colors, sortMode, commentTe
 
     for (let i = 0; i < n; i++) {
         const c = sorted[i];
-        const key = (((c.r << 24) | (c.g << 16) | (c.b << 8) | c.a) >>> 0);
+        const key = ((c.r << 24) | (c.g << 16) | (c.b << 8) | c.a) >>> 0;
         indexByKey.set(key, i);
         plte[i * 3] = c.r;
         plte[i * 3 + 1] = c.g;
@@ -359,7 +359,7 @@ function encodeIndexedCandidate(rgba, width, height, colors, sortMode, commentTe
     const indices = new Uint8Array(pixelCount);
     for (let i = 0; i < pixelCount; i++) {
         const off = i * 4;
-        const key = (((rgba[off] << 24) | (rgba[off + 1] << 16) | (rgba[off + 2] << 8) | rgba[off + 3]) >>> 0);
+        const key = ((rgba[off] << 24) | (rgba[off + 1] << 16) | (rgba[off + 2] << 8) | rgba[off + 3]) >>> 0;
         indices[i] = indexByKey.get(key);
     }
 

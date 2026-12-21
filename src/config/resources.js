@@ -93,9 +93,7 @@ export const GREEN_FONT_GLYPHS = buildGlyphMap(greenFontFiles);
 export const WHITE_FONT_GLYPHS = buildGlyphMap(commonFontFiles, 'space');
 export const BLACK_FONT_GLYPHS = buildGlyphMap(commonFontFiles, 'Space');
 
-export const images = [
-    { name: 'atlas', url: './resources/sprites.json' },
-];
+export const images = [{ name: 'atlas', url: './resources/sprites.json' }];
 
 export const Resources = {};
 

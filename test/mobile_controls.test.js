@@ -18,8 +18,20 @@ class FakeDisplayObject {
         this.interactive = false;
         this.hitArea = null;
         this.listeners = new Map();
-        this.scale = { x: 1, y: 1, set: (sx, sy = sx) => { this.scale.x = sx; this.scale.y = sy; } };
-        this.position = { set: (x, y) => { this.x = x; this.y = y; } };
+        this.scale = {
+            x: 1,
+            y: 1,
+            set: (sx, sy = sx) => {
+                this.scale.x = sx;
+                this.scale.y = sy;
+            },
+        };
+        this.position = {
+            set: (x, y) => {
+                this.x = x;
+                this.y = y;
+            },
+        };
     }
     addChild(...kids) {
         for (const c of kids) {
@@ -117,23 +129,39 @@ const { KONAMI_SEQUENCE } = loadEsModule(path.join(repoRoot, 'src/game/CheatScre
 {
     const desktopWin = { innerWidth: 1440, matchMedia: () => ({ matches: false }) };
     const desktopNav = { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', maxTouchPoints: 0 };
-    assert.strictEqual(isMobileDevice(desktopWin, desktopNav), false, 'Desktop mouse viewport must not enable mobile controls');
+    assert.strictEqual(
+        isMobileDevice(desktopWin, desktopNav),
+        false,
+        'Desktop mouse viewport must not enable mobile controls'
+    );
 
     const touchLaptopNav = { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', maxTouchPoints: 10 };
-    assert.strictEqual(isMobileDevice(desktopWin, touchLaptopNav), false, 'Wide desktop touchscreen must not enable mobile controls');
+    assert.strictEqual(
+        isMobileDevice(desktopWin, touchLaptopNav),
+        false,
+        'Wide desktop touchscreen must not enable mobile controls'
+    );
 
     const narrowDesktopTouchWin = {
         innerWidth: 800,
         matchMedia: q => ({ matches: q.includes('pointer: coarse') || q.includes('any-pointer: fine') }),
     };
-    assert.strictEqual(isMobileDevice(narrowDesktopTouchWin, touchLaptopNav), false, 'Narrow desktop window with fine pointer must not enable mobile controls');
+    assert.strictEqual(
+        isMobileDevice(narrowDesktopTouchWin, touchLaptopNav),
+        false,
+        'Narrow desktop window with fine pointer must not enable mobile controls'
+    );
 
     const ipadWin = {
         innerWidth: 1024,
         matchMedia: q => ({ matches: q.includes('pointer: coarse') || q.includes('hover: none') }),
     };
     const ipadNav = { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', maxTouchPoints: 5 };
-    assert.strictEqual(isMobileDevice(ipadWin, ipadNav), true, 'iPad-style coarse-only touch device should enable mobile controls');
+    assert.strictEqual(
+        isMobileDevice(ipadWin, ipadNav),
+        true,
+        'iPad-style coarse-only touch device should enable mobile controls'
+    );
 
     const phoneWin = { innerWidth: 390, matchMedia: () => ({ matches: false }) };
     const iphoneNav = { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', maxTouchPoints: 5 };
@@ -189,9 +217,16 @@ const { KONAMI_SEQUENCE } = loadEsModule(path.join(repoRoot, 'src/game/CheatScre
         const classes = new Set();
         const body = {
             classList: {
-                toggle(c, f) { if (f) classes.add(c); else classes.delete(c); },
-                remove(c) { classes.delete(c); },
-                contains(c) { return classes.has(c); },
+                toggle(c, f) {
+                    if (f) classes.add(c);
+                    else classes.delete(c);
+                },
+                remove(c) {
+                    classes.delete(c);
+                },
+                contains(c) {
+                    return classes.has(c);
+                },
             },
         };
         const mockCanvas = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 800 }) };
@@ -241,7 +276,11 @@ const { KONAMI_SEQUENCE } = loadEsModule(path.join(repoRoot, 'src/game/CheatScre
 
     // Tapping anywhere on the game screen outside controls triggers screenTapped
     mobEnv.win.emitDom('pointerdown', { clientX: 640, clientY: 400 });
-    assert.strictEqual(mc.getInputState().screenTapped, true, 'Tapping outside mobile controls should trigger screenTapped');
+    assert.strictEqual(
+        mc.getInputState().screenTapped,
+        true,
+        'Tapping outside mobile controls should trigger screenTapped'
+    );
     // Tapping inside joystick area must not trigger screenTapped (keeps Konami flicks clean)
     mobEnv.win.emitDom('pointerdown', { clientX: jx, clientY: jy });
     assert.strictEqual(mc.getInputState().screenTapped, false, 'Tapping inside joystick must not trigger screenTapped');
@@ -270,7 +309,11 @@ const { KONAMI_SEQUENCE } = loadEsModule(path.join(repoRoot, 'src/game/CheatScre
         mc.joystickContainer.emit('pointerup', { data: { pointerId: 9 } });
         collected.push(...mc.consumeDirectionPresses());
     }
-    assert.deepStrictEqual(collected, KONAMI_SEQUENCE, 'Mobile joystick cardinal flicks must emit exact Konami sequence');
+    assert.deepStrictEqual(
+        collected,
+        KONAMI_SEQUENCE,
+        'Mobile joystick cardinal flicks must emit exact Konami sequence'
+    );
 
     // Verify gun & jetpack action button disabling/greying out when unavailable
     mc.setActionAvailability({ shoot: false, jetpack: false });

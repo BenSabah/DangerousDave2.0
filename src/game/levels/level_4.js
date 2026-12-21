@@ -1,7 +1,22 @@
 import StandardLevel from './StandardLevel';
 import { BLOCKS, LEVELS } from '../Constants';
 
-const { BLANK, BLUEBRICK, CROWN, DIAMOND_BLUE, DIAMOND_RED, DOOR, FIRE, GRABBERS, JETPACK, PIPE, RING, STICK, TROPHY, WATER } = BLOCKS;
+const {
+    BLANK,
+    BLUEBRICK,
+    CROWN,
+    DIAMOND_BLUE,
+    DIAMOND_RED,
+    DOOR,
+    FIRE,
+    GRABBERS,
+    JETPACK,
+    PIPE,
+    RING,
+    STICK,
+    TROPHY,
+    WATER,
+} = BLOCKS;
 const { LEVEL_5 } = LEVELS;
 
 export default class Level4 extends StandardLevel {
@@ -16,23 +31,65 @@ export default class Level4 extends StandardLevel {
 
     getEnemySpawns() {
         return [
-                {
-                        "x": 515,
-                        "y": 46,
-                        "pathIndex": 0,
-                        "fireCooldown": 1,
-                        "width": 24,
-                        "height": 20,
-                        "spritePrefix": "purple_sun"
-                }
+            {
+                x: 515,
+                y: 46,
+                pathIndex: 0,
+                fireCooldown: 1,
+                width: 24,
+                height: 20,
+                spritePrefix: 'purple_sun',
+            },
         ];
     }
 
     getEnemyPath() {
-        return [[-6,-4],[-8,-2],[-11,0],[-14,0],[-10,0],[-11,0],[-11,0],[-10,0],[-9,1],[-5,1],[-3,2],[-2,2],[-2,4],[-1,5],[0,6],[0,6],[1,8],[5,6],[11,7],[9,6],[8,9],[2,7],[6,5],[4,10],[11,6],[15,2],[14,-2],[11,-3],[9,-8],[4,-7],[1,-7],[1,-8],[0,-7],[0,-7],[0,-8],[-1,-7],[-3,-8],[-3,-5],[0,-5],[-2,-5]];
+        return [
+            [-6, -4],
+            [-8, -2],
+            [-11, 0],
+            [-14, 0],
+            [-10, 0],
+            [-11, 0],
+            [-11, 0],
+            [-10, 0],
+            [-9, 1],
+            [-5, 1],
+            [-3, 2],
+            [-2, 2],
+            [-2, 4],
+            [-1, 5],
+            [0, 6],
+            [0, 6],
+            [1, 8],
+            [5, 6],
+            [11, 7],
+            [9, 6],
+            [8, 9],
+            [2, 7],
+            [6, 5],
+            [4, 10],
+            [11, 6],
+            [15, 2],
+            [14, -2],
+            [11, -3],
+            [9, -8],
+            [4, -7],
+            [1, -7],
+            [1, -8],
+            [0, -7],
+            [0, -7],
+            [0, -8],
+            [-1, -7],
+            [-3, -8],
+            [-3, -5],
+            [0, -5],
+            [-2, -5],
+        ];
     }
 
     getLevelMap() {
+        // prettier-ignore
         return [
             [
                 BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK,

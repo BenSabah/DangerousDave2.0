@@ -99,13 +99,13 @@ const pixiMock = {
 };
 
 const origLoad = Module._load;
-Module._load = function (request) {
+Module._load = function(request) {
     if (request === 'pixi.js') return pixiMock;
     return origLoad.apply(this, arguments);
 };
 
 const origJsHandler = require.extensions['.js'];
-require.extensions['.js'] = function (module, filename) {
+require.extensions['.js'] = function(module, filename) {
     if (filename.startsWith(path.join(repoRoot, 'src'))) {
         const source = fs.readFileSync(filename, 'utf8');
         const { code } = babel.transformSync(source, {
@@ -162,7 +162,22 @@ class HazardTestLevel extends BaseLevel {
         const { BLANK, REDBRICK, DIAMOND_BLUE, FIRE, GRABBERS, WATER } = BLOCKS;
         return [
             [BLANK, BLANK, DIAMOND_BLUE, BLANK, FIRE, BLANK, BLANK, BLANK, GRABBERS, BLANK, BLANK, BLANK, WATER, BLANK],
-            [REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK],
+            [
+                REDBRICK,
+                REDBRICK,
+                REDBRICK,
+                REDBRICK,
+                REDBRICK,
+                REDBRICK,
+                REDBRICK,
+                REDBRICK,
+                REDBRICK,
+                REDBRICK,
+                REDBRICK,
+                REDBRICK,
+                REDBRICK,
+                REDBRICK,
+            ],
         ];
     }
     getDaveInitPosition() {
@@ -204,7 +219,11 @@ async function runTests() {
     // Invincible Dave: harmful blocks act as collidable solids so Dave can land & walk on them
     model.setInvincible(true);
     assert.strictEqual(level.getCollisionTypeAt(4 * 16 + 4, 16 + 4), 1, 'FIRE should be collidable (1) in god mode');
-    assert.strictEqual(level.getCollisionTypeAt(8 * 16 + 4, 16 + 4), 1, 'GRABBERS should be collidable (1) in god mode');
+    assert.strictEqual(
+        level.getCollisionTypeAt(8 * 16 + 4, 16 + 4),
+        1,
+        'GRABBERS should be collidable (1) in god mode'
+    );
     assert.strictEqual(level.getCollisionTypeAt(12 * 16 + 4, 16 + 4), 1, 'WATER should be collidable (1) in god mode');
 
     // Fall onto top of FIRE (y=0 above row 0 FIRE at y=16) and land cleanly

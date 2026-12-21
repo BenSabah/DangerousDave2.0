@@ -61,11 +61,15 @@ window.addEventListener('blur', () => {
     mobileControls.reset();
 });
 window.addEventListener('keydown', preventBrowserKeyAction, { capture: true });
-window.addEventListener('keyup', event => {
-    if (event.code === 'AltLeft' || event.code === 'AltRight' || event.key === 'Alt') {
-        event.preventDefault();
-    }
-}, { capture: true });
+window.addEventListener(
+    'keyup',
+    event => {
+        if (event.code === 'AltLeft' || event.code === 'AltRight' || event.key === 'Alt') {
+            event.preventDefault();
+        }
+    },
+    { capture: true }
+);
 
 function gameLoop(delta) {
     play(delta);
@@ -130,8 +134,7 @@ function play(delta) {
         shoot: inDialog || inOverlayScreen || Boolean(model.getHasGun()),
         jetpack:
             inOverlayScreen ||
-            (!inDialog &&
-                Boolean(model.getHasJetpack() && (model.getJetpackFuel() > 0 || model.isInfiniteJetpack()))),
+            (!inDialog && Boolean(model.getHasJetpack() && (model.getJetpackFuel() > 0 || model.isInfiniteJetpack()))),
     });
 
     const dirs = mobileControls.consumeDirectionPresses();

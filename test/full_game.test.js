@@ -47,7 +47,13 @@ function mockEnv() {
             }
         },
         createElement() {
-            return { style: {}, children: [], appendChild(c) { this.children.push(c); } };
+            return {
+                style: {},
+                children: [],
+                appendChild(c) {
+                    this.children.push(c);
+                },
+            };
         },
     };
 }
@@ -60,7 +66,14 @@ class Container {
         this.alpha = 1;
         this.visible = true;
         this.parent = null;
-        this.scale = { x: 1, y: 1, set(x, y = x) { this.x = x; this.y = y; } };
+        this.scale = {
+            x: 1,
+            y: 1,
+            set(x, y = x) {
+                this.x = x;
+                this.y = y;
+            },
+        };
         this.position = {
             set: (x, y) => {
                 this.x = x;
@@ -136,7 +149,10 @@ class Text extends Container {
 }
 class Rectangle {
     constructor(x, y, w, h) {
-        this.x = x; this.y = y; this.width = w; this.height = h;
+        this.x = x;
+        this.y = y;
+        this.width = w;
+        this.height = h;
     }
 }
 
@@ -161,8 +177,8 @@ function loadEsModule(absPath) {
     const resolved = fs.existsSync(absPath)
         ? absPath
         : fs.existsSync(`${absPath}.js`)
-          ? `${absPath}.js`
-          : `${absPath}.json`;
+        ? `${absPath}.js`
+        : `${absPath}.json`;
     if (moduleCache.has(resolved)) return moduleCache.get(resolved).exports;
     if (resolved.endsWith('.json')) {
         const parsed = JSON.parse(fs.readFileSync(resolved, 'utf8'));
@@ -209,11 +225,13 @@ for (const entry of images) {
         assert(fs.existsSync(imgPath), `Missing spritesheet image: ${imgPath}`);
         const imgBuf = fs.readFileSync(imgPath);
         const chunks = parsePngChunks(imgBuf);
-        const hasComment = chunks && chunks.some(c => {
-            if (c.type !== 'tEXt') return false;
-            const parsed = readTextKeyword(c.data);
-            return parsed && parsed.keyword === 'Comment' && parsed.text === 'Recreated by BenSabah';
-        });
+        const hasComment =
+            chunks &&
+            chunks.some(c => {
+                if (c.type !== 'tEXt') return false;
+                const parsed = readTextKeyword(c.data);
+                return parsed && parsed.keyword === 'Comment' && parsed.text === 'Recreated by BenSabah';
+            });
         assert(hasComment, `Missing PNG Comment metadata in ${imgPath}`);
         const decoded = decodePngToRgba(imgBuf);
         const covered = new Uint8Array(decoded.width * decoded.height);
@@ -222,7 +240,13 @@ for (const entry of images) {
             for (const [frameKey, frameDef] of Object.entries(sheetJson.frames)) {
                 const f = frameDef.frame;
                 assert(
-                    f && f.w > 0 && f.h > 0 && f.x >= 0 && f.y >= 0 && f.x + f.w <= decoded.width && f.y + f.h <= decoded.height,
+                    f &&
+                        f.w > 0 &&
+                        f.h > 0 &&
+                        f.x >= 0 &&
+                        f.y >= 0 &&
+                        f.x + f.w <= decoded.width &&
+                        f.y + f.h <= decoded.height,
                     `Frame out of bounds: ${frameKey}`
                 );
                 for (let ry = f.y; ry < f.y + f.h; ry++) {
@@ -236,7 +260,11 @@ for (const entry of images) {
         }
         let nonFrameColoredPixels = 0;
         for (let i = 0; i < covered.length; i++) {
-            if (!covered[i] && decoded.rgba[i * 4 + 3] > 0 && (decoded.rgba[i * 4] || decoded.rgba[i * 4 + 1] || decoded.rgba[i * 4 + 2])) {
+            if (
+                !covered[i] &&
+                decoded.rgba[i * 4 + 3] > 0 &&
+                (decoded.rgba[i * 4] || decoded.rgba[i * 4 + 1] || decoded.rgba[i * 4 + 2])
+            ) {
                 nonFrameColoredPixels++;
             }
         }
@@ -244,9 +272,7 @@ for (const entry of images) {
         const animations = {};
         if (sheetJson.animations) {
             for (const [animName, frameNames] of Object.entries(sheetJson.animations)) {
-                animations[animName] = frameNames.map(
-                    name => textures[name] || { width: 16, height: 16, _name: name }
-                );
+                animations[animName] = frameNames.map(name => textures[name] || { width: 16, height: 16, _name: name });
             }
         } else {
             animations[entry.name] = [{ width: 16, height: 16 }];
@@ -365,7 +391,11 @@ async function runTests() {
     model.setHasJetpack(true);
     model.setJetpackFuel(100);
     dave5.isClimbing = false;
-    dave5.update(1, { left: false, right: false, up: true, down: false, jumpPressed: false, jetpackJustPressed: true }, lvl5);
+    dave5.update(
+        1,
+        { left: false, right: false, up: true, down: false, jumpPressed: false, jetpackJustPressed: true },
+        lvl5
+    );
     assert.strictEqual(dave5.jetpackActive, true, 'Jetpack should toggle ON');
     assert(model.getJetpackFuel() < 100, 'Jetpack should drain fuel when active');
     model.setInfiniteJetpack(true);
@@ -373,7 +403,11 @@ async function runTests() {
     dave5.update(1, { left: false, right: false, up: true, down: false, jumpPressed: false }, lvl5);
     assert.strictEqual(model.getJetpackFuel(), 100, 'Infinite jetpack should not drain fuel');
     model.setInfiniteJetpack(false);
-    dave5.update(1, { left: false, right: false, up: false, down: false, jumpPressed: false, jetpackJustPressed: true }, lvl5);
+    dave5.update(
+        1,
+        { left: false, right: false, up: false, down: false, jumpPressed: false, jetpackJustPressed: true },
+        lvl5
+    );
     assert.strictEqual(dave5.jetpackActive, false, 'Jetpack should toggle OFF');
 
     // 5. Test Gun + shooting an enemy on level 3
@@ -393,8 +427,15 @@ async function runTests() {
     enemy.fireTimer = 999;
     enemy.path = [];
     const beforeShotScore = model.getScore();
-    lvl3.update(1, { left: false, right: false, up: false, down: false, jumpPressed: false, shootJustPressed: true }, null);
-    assert(lvl3.bullets.some(b => b.owner === 'player'), 'Gun should spawn a player bullet');
+    lvl3.update(
+        1,
+        { left: false, right: false, up: false, down: false, jumpPressed: false, shootJustPressed: true },
+        null
+    );
+    assert(
+        lvl3.bullets.some(b => b.owner === 'player'),
+        'Gun should spawn a player bullet'
+    );
     for (let f = 0; f < 25 && enemy.alive; f++) {
         lvl3.update(1, { left: false, right: false, up: false, down: false, jumpPressed: false }, null);
     }
@@ -419,24 +460,44 @@ async function runTests() {
     const Block = loadEsModule(path.join(repoRoot, 'src/game/blocks/Block.js')).default;
     const rotPipe = new Block(mockResources, { ...BLOCKS.PIPE, rotated: 90 }, 0, 0);
     assert.strictEqual(rotPipe.blockSprite.angle, 90, 'rotated field should set sprite angle');
-    const flipLeaf = new Block(mockResources, { ...BLOCKS.TREE_LEAFSCORNER, mirroredHor: true, mirroredVer: true }, 0, 0);
+    const flipLeaf = new Block(
+        mockResources,
+        { ...BLOCKS.TREE_LEAFSCORNER, mirroredHor: true, mirroredVer: true },
+        0,
+        0
+    );
     assert.strictEqual(flipLeaf.blockSprite.scale.x, -1, 'mirroredHor should negate scale.x');
     assert.strictEqual(flipLeaf.blockSprite.scale.y, -1, 'mirroredVer should negate scale.y');
     assert(
-        ['title_dave', 'explosion', 'enemy_bullet', 'spider', 'purple_sun', 'red_sun', 'green_baton', 'ufo', 'orange_saucer', 'green_orb', 'silver_crescent'].every(
-            k => mockResImages[k] && mockResImages[k].spritesheet && mockResImages[k].spritesheet.animations[k]
-        ) &&
+        [
+            'title_dave',
+            'explosion',
+            'enemy_bullet',
+            'spider',
+            'purple_sun',
+            'red_sun',
+            'green_baton',
+            'ufo',
+            'orange_saucer',
+            'green_orb',
+            'silver_crescent',
+        ].every(k => mockResImages[k] && mockResImages[k].spritesheet && mockResImages[k].spritesheet.animations[k]) &&
             mockResImages.dave &&
             mockResImages.dave.spritesheet &&
             ['dave_walk', 'dave_climb', 'dave_jetpack'].every(
-                a => Array.isArray(mockResImages.dave.spritesheet.animations[a]) && mockResImages.dave.spritesheet.animations[a].length > 0
+                a =>
+                    Array.isArray(mockResImages.dave.spritesheet.animations[a]) &&
+                    mockResImages.dave.spritesheet.animations[a].length > 0
             ),
         'All repeated animations should be single spritesheets'
     );
     const Bullet = loadEsModule(path.join(repoRoot, 'src/game/entities/Bullet.js')).default;
     const pBulletR = new Bullet(mockResources, 0, 0, 1, 'player', 'player');
     const pBulletL = new Bullet(mockResources, 0, 0, -1, 'player', 'player');
-    assert(!(pBulletR.sprite instanceof AnimatedSprite), 'Player bullet (missle) should use a plain Sprite, not AnimatedSprite');
+    assert(
+        !(pBulletR.sprite instanceof AnimatedSprite),
+        'Player bullet (missle) should use a plain Sprite, not AnimatedSprite'
+    );
     assert.strictEqual(pBulletR.bulletWidth, 12);
     assert.strictEqual(pBulletR.sprite.scale.x, 1);
     assert.strictEqual(pBulletL.sprite.scale.x, -1);
@@ -465,7 +526,10 @@ async function runTests() {
     assert.strictEqual(warpedLvl2.scrollCol, 42, 'Level 2 warp zone should scroll to col 42');
     assert.strictEqual(model.getDave().x, 42 * 16 + 144, 'Dave should drop at warpSpawn.spawnX');
     assert.strictEqual(model.getSavedLevel(), 5, 'Warping must not overwrite savedLevel back to warp target level');
-    assert(warpedLvl2.portalBlocks.every(d => d.to === 5), 'Warped level doors must route back to level 5');
+    assert(
+        warpedLvl2.portalBlocks.every(d => d.to === 5),
+        'Warped level doors must route back to level 5'
+    );
 
     // Dying inside warp room with lives remaining should respawn inside the same warp room
     warpedLvl2.handleDaveDeath();
@@ -479,7 +543,11 @@ async function runTests() {
     const lastScreen = await levelManager.loadLevel(LEVELS.LAST_SCREEN);
     assert.strictEqual(lastScreen.name, 'last_screen');
     lastScreen.handleContinue();
-    assert.strictEqual(levelManager.gameOverScreen.name, 'game_over_screen', 'LastScreen continue should show GameOverScreen');
+    assert.strictEqual(
+        levelManager.gameOverScreen.name,
+        'game_over_screen',
+        'LastScreen continue should show GameOverScreen'
+    );
     assert.strictEqual(levelManager.gameOverScreen.phase, 'high_scores');
     assert.strictEqual(levelManager.gameOverScreen.options.completed, true);
     assert.strictEqual(levelManager.gameOverScreen.enteringHighScore, true, 'High score should enter name entry mode');
@@ -489,7 +557,9 @@ async function runTests() {
             code,
             key,
             defaultPrevented: false,
-            preventDefault() { this.defaultPrevented = true; },
+            preventDefault() {
+                this.defaultPrevented = true;
+            },
             stopPropagation() {},
             stopImmediatePropagation() {},
             target: {},
@@ -510,12 +580,26 @@ async function runTests() {
     assert.strictEqual(levelManager.gameOverScreen.enteredName, 'BENSABAH');
     assert.strictEqual(levelManager.gameOverScreen.started, false, 'Typing must not start game prematurely');
     dispatchMain('Enter', 'Enter');
-    assert(GameStorage.loadHighScores().some(s => s.score === 12345 && s.name === 'BENSABAH'), 'High score should save up to 8-letter player name');
-    assert.strictEqual(levelManager.gameOverScreen, null, 'GameOverScreen should close after completing game and submitting name');
-    assert.strictEqual(levelManager.mainScreen.name, 'main_screen', 'Submitting name after finishing game must return directly to Title Screen');
+    assert(
+        GameStorage.loadHighScores().some(s => s.score === 12345 && s.name === 'BENSABAH'),
+        'High score should save up to 8-letter player name'
+    );
+    assert.strictEqual(
+        levelManager.gameOverScreen,
+        null,
+        'GameOverScreen should close after completing game and submitting name'
+    );
+    assert.strictEqual(
+        levelManager.mainScreen.name,
+        'main_screen',
+        'Submitting name after finishing game must return directly to Title Screen'
+    );
     assert.notStrictEqual(levelManager.mainScreen.interactive, true, 'MainScreen should not be mouse-clickable');
     assert.strictEqual(
-        (levelManager.mainScreen._events && levelManager.mainScreen._events.pointertap && levelManager.mainScreen._events.pointertap.length) || 0,
+        (levelManager.mainScreen._events &&
+            levelManager.mainScreen._events.pointertap &&
+            levelManager.mainScreen._events.pointertap.length) ||
+            0,
         0,
         'MainScreen should not register pointertap listener'
     );
@@ -533,7 +617,9 @@ async function runTests() {
             code,
             key,
             defaultPrevented: false,
-            preventDefault() { this.defaultPrevented = true; },
+            preventDefault() {
+                this.defaultPrevented = true;
+            },
             stopPropagation() {},
             stopImmediatePropagation() {},
             target: {},
@@ -557,11 +643,11 @@ async function runTests() {
     assert.strictEqual(model.isPaused(), true);
     const prevSound = model.isSoundEnabled();
     dispatch('ArrowRight'); // SETTINGS -> SOUND (0,1)
-    dispatch('Space');      // pending sound OFF
-    dispatch('ArrowDown');  // DATA (1,1)
-    dispatch('ArrowDown');  // SAVE/CANCEL (2,0 = SAVE)
+    dispatch('Space'); // pending sound OFF
+    dispatch('ArrowDown'); // DATA (1,1)
+    dispatch('ArrowDown'); // SAVE/CANCEL (2,0 = SAVE)
     controlPanel.cursorCol = 0;
-    dispatch('Space');      // Commit OK
+    dispatch('Space'); // Commit OK
     assert.strictEqual(controlPanel.isOpen(), false);
     assert.strictEqual(model.isSoundEnabled(), !prevSound);
     assert.strictEqual(model.hasCheated(), false, 'Control Panel should not set cheated');
@@ -571,11 +657,11 @@ async function runTests() {
     assert.strictEqual(cheatScreen.isOpen(), true);
     assert.strictEqual(controlPanel.isOpen(), false);
     assert.strictEqual(model.isPaused(), true);
-    dispatch('Space');      // pending GOD ON (0,0)
+    dispatch('Space'); // pending GOD ON (0,0)
     assert.strictEqual(model.isInvincible(), false, 'Must not apply before OK');
-    dispatch('ArrowDown');  // SET LEVEL (1,0) - keep level 1
-    dispatch('ArrowDown');  // OK/CANCEL (2,0 = OK)
-    dispatch('Space');      // Commit OK
+    dispatch('ArrowDown'); // SET LEVEL (1,0) - keep level 1
+    dispatch('ArrowDown'); // OK/CANCEL (2,0 = OK)
+    dispatch('Space'); // Commit OK
     await new Promise(r => setTimeout(r, 0));
     assert.strictEqual(cheatScreen.isOpen(), false);
     assert.strictEqual(model.isPaused(), false);
@@ -595,7 +681,9 @@ async function runTests() {
     assert.strictEqual(levelManager.gameOverScreen.enteringHighScore, true);
     dispatch('KeyA', 'a');
     assert(
-        levelManager.gameOverScreen.statusContainer.children.some(c => c && c.currentText === 'SCORE   NAME       LEVEL   CHEATED'),
+        levelManager.gameOverScreen.statusContainer.children.some(
+            c => c && c.currentText === 'SCORE   NAME       LEVEL   CHEATED'
+        ),
         'High Scores table must include CHEATED column header'
     );
     const cheatedRowNode = levelManager.gameOverScreen.statusContainer.children.find(
@@ -605,7 +693,11 @@ async function runTests() {
     const markIdx = cheatedRowNode.currentText.lastIndexOf('X');
     assert.strictEqual(cheatedRowNode.children[markIdx].tint, 0xff5555, 'CHEATED X mark sprite must be tinted red');
     dispatch('Enter', 'Enter');
-    assert.strictEqual(levelManager.mainScreen.name, 'main_screen', 'Submitting completed game high score should return to MainScreen');
+    assert.strictEqual(
+        levelManager.mainScreen.name,
+        'main_screen',
+        'Submitting completed game high score should return to MainScreen'
+    );
     const hsList = GameStorage.loadHighScores();
     const jonIdx = hsList.findIndex(s => s.name === 'JON' && !s.cheated);
     const aIdx = hsList.findIndex(s => s.name === 'A' && s.score === 55555 && s.cheated);
@@ -618,7 +710,11 @@ async function runTests() {
     assert.strictEqual(fk.overlay.name, 'pause_screen');
     const pauseTextChild = fk.overlay.children.find(c => c && c.currentText === 'PRESS F9 TO END PAUSE:');
     assert(pauseTextChild, 'Pause screen should render PRESS F9 TO END PAUSE:');
-    assert.strictEqual(pauseTextChild.y, 96, 'Pause text should be vertically centered inside 3-row box (textY=88 + 8 = 96)');
+    assert.strictEqual(
+        pauseTextChild.y,
+        96,
+        'Pause text should be vertically centered inside 3-row box (textY=88 + 8 = 96)'
+    );
     const promptCursor = fk.overlay.children.find(c => c && Array.isArray(c.frames));
     assert(promptCursor, 'Pause screen should include AnimatedSprite prompt cursor');
     assert.strictEqual(promptCursor.y, 96, 'Prompt cursor should align vertically with pause text');

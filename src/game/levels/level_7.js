@@ -1,7 +1,33 @@
 import StandardLevel from './StandardLevel';
 import { BLOCKS, LEVELS } from '../Constants';
 
-const { BALL_PURPLE, BLANK, BLUEBRICK, CROWN, DIAMOND_BLUE, DIAMOND_RED, DIRT, DIRT_RED, DOOR, FIRE, GRABBERS, GRASS, GUN, JETPACK, PIPE, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD_HOLE, REDBRICK, RING, STICK, TREE_LEAFS, TREE_LEAFSCORNER, TREE_TRUNK, TROPHY, WATER } = BLOCKS;
+const {
+    BALL_PURPLE,
+    BLANK,
+    BLUEBRICK,
+    CROWN,
+    DIAMOND_BLUE,
+    DIAMOND_RED,
+    DIRT,
+    DIRT_RED,
+    DOOR,
+    FIRE,
+    GRABBERS,
+    GRASS,
+    GUN,
+    JETPACK,
+    PIPE,
+    PURPLE_SCAFFOLD,
+    PURPLE_SCAFFOLD_HOLE,
+    REDBRICK,
+    RING,
+    STICK,
+    TREE_LEAFS,
+    TREE_LEAFSCORNER,
+    TREE_TRUNK,
+    TROPHY,
+    WATER,
+} = BLOCKS;
 const { LEVEL_8, LEVEL_9 } = LEVELS;
 
 export default class Level7 extends StandardLevel {
@@ -16,50 +42,83 @@ export default class Level7 extends StandardLevel {
 
     getEnemySpawns() {
         return [
-                {
-                        "x": 76,
-                        "y": 48,
-                        "pathIndex": 0,
-                        "fireCooldown": 25,
-                        "width": 18,
-                        "height": 8,
-                        "spritePrefix": "ufo"
-                },
-                {
-                        "x": 259,
-                        "y": 31,
-                        "pathIndex": 0,
-                        "fireCooldown": 8,
-                        "width": 18,
-                        "height": 8,
-                        "spritePrefix": "ufo"
-                },
-                {
-                        "x": 743,
-                        "y": 60,
-                        "pathIndex": 0,
-                        "fireCooldown": 8,
-                        "width": 18,
-                        "height": 8,
-                        "spritePrefix": "ufo"
-                },
-                {
-                        "x": 855,
-                        "y": 60,
-                        "pathIndex": 0,
-                        "fireCooldown": 1,
-                        "width": 18,
-                        "height": 8,
-                        "spritePrefix": "ufo"
-                }
+            {
+                x: 76,
+                y: 48,
+                pathIndex: 0,
+                fireCooldown: 25,
+                width: 18,
+                height: 8,
+                spritePrefix: 'ufo',
+            },
+            {
+                x: 259,
+                y: 31,
+                pathIndex: 0,
+                fireCooldown: 8,
+                width: 18,
+                height: 8,
+                spritePrefix: 'ufo',
+            },
+            {
+                x: 743,
+                y: 60,
+                pathIndex: 0,
+                fireCooldown: 8,
+                width: 18,
+                height: 8,
+                spritePrefix: 'ufo',
+            },
+            {
+                x: 855,
+                y: 60,
+                pathIndex: 0,
+                fireCooldown: 1,
+                width: 18,
+                height: 8,
+                spritePrefix: 'ufo',
+            },
         ];
     }
 
     getEnemyPath() {
-        return [[4,0],[4,1],[4,2],[3,2],[2,4],[1,5],[1,7],[0,9],[0,8],[0,10],[-2,8],[-5,8],[-6,7],[-5,9],[-5,7],[-4,1],[-4,0],[-3,-1],[-3,-3],[-3,-6],[-3,-7],[-1,-8],[-2,-9],[2,-10],[1,-10],[3,-9],[5,-9],[4,-6],[5,-5],[3,-3],[4,-2]];
+        return [
+            [4, 0],
+            [4, 1],
+            [4, 2],
+            [3, 2],
+            [2, 4],
+            [1, 5],
+            [1, 7],
+            [0, 9],
+            [0, 8],
+            [0, 10],
+            [-2, 8],
+            [-5, 8],
+            [-6, 7],
+            [-5, 9],
+            [-5, 7],
+            [-4, 1],
+            [-4, 0],
+            [-3, -1],
+            [-3, -3],
+            [-3, -6],
+            [-3, -7],
+            [-1, -8],
+            [-2, -9],
+            [2, -10],
+            [1, -10],
+            [3, -9],
+            [5, -9],
+            [4, -6],
+            [5, -5],
+            [3, -3],
+            [4, -2],
+        ];
     }
 
     getLevelMap() {
+        // prettier-ignore
         return [
             [
                 REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, REDBRICK, BLANK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK,

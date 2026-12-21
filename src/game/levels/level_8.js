@@ -1,7 +1,35 @@
 import StandardLevel from './StandardLevel';
 import { BLOCKS, LEVELS } from '../Constants';
 
-const { BALL_PURPLE, BLANK, BLUEBRICK, CROWN, DIAMOND_BLUE, DIAMOND_RED, DIRT, DIRT_CORNER, DIRT_RED, DOOR, FIRE, GRABBERS, GRASS, GREY_BEAM, GUN, JETPACK, PIPE, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD_HOLE, REDBRICK, RING, STICK, TREE_LEAFS, TREE_LEAFSCORNER, TREE_TRUNK, TROPHY, WATER } = BLOCKS;
+const {
+    BALL_PURPLE,
+    BLANK,
+    BLUEBRICK,
+    CROWN,
+    DIAMOND_BLUE,
+    DIAMOND_RED,
+    DIRT,
+    DIRT_CORNER,
+    DIRT_RED,
+    DOOR,
+    FIRE,
+    GRABBERS,
+    GRASS,
+    GREY_BEAM,
+    GUN,
+    JETPACK,
+    PIPE,
+    PURPLE_SCAFFOLD,
+    PURPLE_SCAFFOLD_HOLE,
+    REDBRICK,
+    RING,
+    STICK,
+    TREE_LEAFS,
+    TREE_LEAFSCORNER,
+    TREE_TRUNK,
+    TROPHY,
+    WATER,
+} = BLOCKS;
 const { LEVEL_6, LEVEL_9 } = LEVELS;
 
 export default class Level8 extends StandardLevel {
@@ -25,41 +53,83 @@ export default class Level8 extends StandardLevel {
 
     getEnemySpawns() {
         return [
-                {
-                        "x": 846,
-                        "y": 100,
-                        "pathIndex": 0,
-                        "fireCooldown": 5,
-                        "width": 16,
-                        "height": 12,
-                        "spritePrefix": "orange_saucer"
-                },
-                {
-                        "x": 1136,
-                        "y": 50,
-                        "pathIndex": 0,
-                        "fireCooldown": 2,
-                        "width": 16,
-                        "height": 12,
-                        "spritePrefix": "orange_saucer"
-                },
-                {
-                        "x": 1350,
-                        "y": 40,
-                        "pathIndex": 0,
-                        "fireCooldown": 2,
-                        "width": 16,
-                        "height": 12,
-                        "spritePrefix": "orange_saucer"
-                }
+            {
+                x: 846,
+                y: 100,
+                pathIndex: 0,
+                fireCooldown: 5,
+                width: 16,
+                height: 12,
+                spritePrefix: 'orange_saucer',
+            },
+            {
+                x: 1136,
+                y: 50,
+                pathIndex: 0,
+                fireCooldown: 2,
+                width: 16,
+                height: 12,
+                spritePrefix: 'orange_saucer',
+            },
+            {
+                x: 1350,
+                y: 40,
+                pathIndex: 0,
+                fireCooldown: 2,
+                width: 16,
+                height: 12,
+                spritePrefix: 'orange_saucer',
+            },
         ];
     }
 
     getEnemyPath() {
-        return [[-6,1],[-4,2],[-4,3],[-3,4],[-1,3],[-4,3],[-3,2],[-5,2],[-2,3],[0,4],[4,2],[5,2],[4,1],[3,3],[2,5],[5,3],[4,2],[6,1],[5,0],[5,-1],[4,-2],[2,-3],[1,-3],[1,-3],[3,-3],[5,-1],[3,-1],[3,-2],[2,-3],[0,-3],[-3,-2],[-5,-2],[-7,-1],[-3,-2],[-2,-3],[-1,-3],[-2,-3],[-3,-3],[-4,-2],[-5,0]];
+        return [
+            [-6, 1],
+            [-4, 2],
+            [-4, 3],
+            [-3, 4],
+            [-1, 3],
+            [-4, 3],
+            [-3, 2],
+            [-5, 2],
+            [-2, 3],
+            [0, 4],
+            [4, 2],
+            [5, 2],
+            [4, 1],
+            [3, 3],
+            [2, 5],
+            [5, 3],
+            [4, 2],
+            [6, 1],
+            [5, 0],
+            [5, -1],
+            [4, -2],
+            [2, -3],
+            [1, -3],
+            [1, -3],
+            [3, -3],
+            [5, -1],
+            [3, -1],
+            [3, -2],
+            [2, -3],
+            [0, -3],
+            [-3, -2],
+            [-5, -2],
+            [-7, -1],
+            [-3, -2],
+            [-2, -3],
+            [-1, -3],
+            [-2, -3],
+            [-3, -3],
+            [-4, -2],
+            [-5, 0],
+        ];
     }
 
     getLevelMap() {
+        // prettier-ignore
         return [
             [
                 DIRT_RED, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, { ...PURPLE_SCAFFOLD, rotated: 270 }, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, { ...PURPLE_SCAFFOLD, rotated: 270 }, BLUEBRICK, BLANK, BLANK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK,

@@ -37,8 +37,8 @@ export default class Block extends PIXI.Container {
                 images[blockData.blockName] && images[blockData.blockName].texture
                     ? images[blockData.blockName].texture
                     : images.blank && images.blank.texture
-                      ? images.blank.texture
-                      : emptyTex;
+                    ? images.blank.texture
+                    : emptyTex;
             this.blockSprite = new PIXI.Sprite(tex);
         }
 

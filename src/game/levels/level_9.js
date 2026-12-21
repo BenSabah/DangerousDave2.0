@@ -1,7 +1,25 @@
 import StandardLevel from './StandardLevel';
 import { BLOCKS, LEVELS } from '../Constants';
 
-const { BALL_PURPLE, BLANK, CROWN, DIAMOND_BLUE, DIAMOND_RED, DIRT, DOOR, FIRE, GREY_BEAM, GUN, PIPE, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD_HOLE, RING, STICK, TROPHY, WATER } = BLOCKS;
+const {
+    BALL_PURPLE,
+    BLANK,
+    CROWN,
+    DIAMOND_BLUE,
+    DIAMOND_RED,
+    DIRT,
+    DOOR,
+    FIRE,
+    GREY_BEAM,
+    GUN,
+    PIPE,
+    PURPLE_SCAFFOLD,
+    PURPLE_SCAFFOLD_HOLE,
+    RING,
+    STICK,
+    TROPHY,
+    WATER,
+} = BLOCKS;
 const { LEVEL_10, LEVEL_7 } = LEVELS;
 
 export default class Level9 extends StandardLevel {
@@ -25,50 +43,68 @@ export default class Level9 extends StandardLevel {
 
     getEnemySpawns() {
         return [
-                {
-                        "x": 563,
-                        "y": 143,
-                        "pathIndex": 0,
-                        "fireCooldown": 20,
-                        "width": 16,
-                        "height": 16,
-                        "spritePrefix": "green_orb"
-                },
-                {
-                        "x": 709,
-                        "y": 143,
-                        "pathIndex": 8,
-                        "fireCooldown": 10,
-                        "width": 16,
-                        "height": 16,
-                        "spritePrefix": "green_orb"
-                },
-                {
-                        "x": 788,
-                        "y": 143,
-                        "pathIndex": 0,
-                        "fireCooldown": 5,
-                        "width": 16,
-                        "height": 16,
-                        "spritePrefix": "green_orb"
-                },
-                {
-                        "x": 1102,
-                        "y": 143,
-                        "pathIndex": 8,
-                        "fireCooldown": 10,
-                        "width": 16,
-                        "height": 16,
-                        "spritePrefix": "green_orb"
-                }
+            {
+                x: 563,
+                y: 143,
+                pathIndex: 0,
+                fireCooldown: 20,
+                width: 16,
+                height: 16,
+                spritePrefix: 'green_orb',
+            },
+            {
+                x: 709,
+                y: 143,
+                pathIndex: 8,
+                fireCooldown: 10,
+                width: 16,
+                height: 16,
+                spritePrefix: 'green_orb',
+            },
+            {
+                x: 788,
+                y: 143,
+                pathIndex: 0,
+                fireCooldown: 5,
+                width: 16,
+                height: 16,
+                spritePrefix: 'green_orb',
+            },
+            {
+                x: 1102,
+                y: 143,
+                pathIndex: 8,
+                fireCooldown: 10,
+                width: 16,
+                height: 16,
+                spritePrefix: 'green_orb',
+            },
         ];
     }
 
     getEnemyPath() {
-        return [[7,1],[7,-1],[8,2],[6,-2],[7,2],[7,-2],[8,2],[7,-2],[-7,-1],[-8,3],[-7,-2],[-7,2],[-6,-2],[-8,2],[-7,-2],[-7,0]];
+        return [
+            [7, 1],
+            [7, -1],
+            [8, 2],
+            [6, -2],
+            [7, 2],
+            [7, -2],
+            [8, 2],
+            [7, -2],
+            [-7, -1],
+            [-8, 3],
+            [-7, -2],
+            [-7, 2],
+            [-6, -2],
+            [-8, 2],
+            [-7, -2],
+            [-7, 0],
+        ];
     }
 
     getLevelMap() {
+        // prettier-ignore
         return [
             [
                 { ...PURPLE_SCAFFOLD, rotated: 270 }, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, { ...PIPE, rotated: 90 }, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, { ...PIPE, rotated: 90 }, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, DIAMOND_BLUE, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, { ...PURPLE_SCAFFOLD, rotated: 270 }, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK,

@@ -1,7 +1,31 @@
 import StandardLevel from './StandardLevel';
 import { BLOCKS, LEVELS } from '../Constants';
 
-const { BALL_PURPLE, BLANK, BLUEBRICK, CROWN, DIAMOND_BLUE, DIAMOND_RED, DIRT, DIRT_RED, DOOR, FIRE, GRABBERS, GRASS, GREY_BEAM, GUN, JETPACK, PURPLE_SCAFFOLD, PURPLE_SCAFFOLD_HOLE, REDBRICK, RING, STICK, TROPHY, WALL_BLUE, WATER } = BLOCKS;
+const {
+    BALL_PURPLE,
+    BLANK,
+    BLUEBRICK,
+    CROWN,
+    DIAMOND_BLUE,
+    DIAMOND_RED,
+    DIRT,
+    DIRT_RED,
+    DOOR,
+    FIRE,
+    GRABBERS,
+    GRASS,
+    GREY_BEAM,
+    GUN,
+    JETPACK,
+    PURPLE_SCAFFOLD,
+    PURPLE_SCAFFOLD_HOLE,
+    REDBRICK,
+    RING,
+    STICK,
+    TROPHY,
+    WALL_BLUE,
+    WATER,
+} = BLOCKS;
 const { LEVEL_7, LEVEL_8 } = LEVELS;
 
 export default class Level6 extends StandardLevel {
@@ -16,50 +40,83 @@ export default class Level6 extends StandardLevel {
 
     getEnemySpawns() {
         return [
-                {
-                        "x": 158,
-                        "y": 142,
-                        "pathIndex": 0,
-                        "fireCooldown": 10,
-                        "width": 24,
-                        "height": 22,
-                        "spritePrefix": "green_baton"
-                },
-                {
-                        "x": 457,
-                        "y": 144,
-                        "pathIndex": 0,
-                        "fireCooldown": 10,
-                        "width": 24,
-                        "height": 22,
-                        "spritePrefix": "green_baton"
-                },
-                {
-                        "x": 694,
-                        "y": 142,
-                        "pathIndex": 0,
-                        "fireCooldown": 10,
-                        "width": 24,
-                        "height": 22,
-                        "spritePrefix": "green_baton"
-                },
-                {
-                        "x": 662,
-                        "y": 44,
-                        "pathIndex": 0,
-                        "fireCooldown": 10,
-                        "width": 24,
-                        "height": 22,
-                        "spritePrefix": "green_baton"
-                }
+            {
+                x: 158,
+                y: 142,
+                pathIndex: 0,
+                fireCooldown: 10,
+                width: 24,
+                height: 22,
+                spritePrefix: 'green_baton',
+            },
+            {
+                x: 457,
+                y: 144,
+                pathIndex: 0,
+                fireCooldown: 10,
+                width: 24,
+                height: 22,
+                spritePrefix: 'green_baton',
+            },
+            {
+                x: 694,
+                y: 142,
+                pathIndex: 0,
+                fireCooldown: 10,
+                width: 24,
+                height: 22,
+                spritePrefix: 'green_baton',
+            },
+            {
+                x: 662,
+                y: 44,
+                pathIndex: 0,
+                fireCooldown: 10,
+                width: 24,
+                height: 22,
+                spritePrefix: 'green_baton',
+            },
         ];
     }
 
     getEnemyPath() {
-        return [[6,0],[10,0],[9,0],[9,0],[9,0],[10,0],[9,0],[9,0],[9,0],[10,0],[10,0],[10,0],[10,0],[9,0],[7,0],[-3,0],[-8,0],[-10,0],[-10,0],[-10,0],[-10,0],[-10,0],[-8,0],[-10,0],[-9,0],[-10,0],[-9,0],[-8,0],[-10,0],[-8,0],[-3,0]];
+        return [
+            [6, 0],
+            [10, 0],
+            [9, 0],
+            [9, 0],
+            [9, 0],
+            [10, 0],
+            [9, 0],
+            [9, 0],
+            [9, 0],
+            [10, 0],
+            [10, 0],
+            [10, 0],
+            [10, 0],
+            [9, 0],
+            [7, 0],
+            [-3, 0],
+            [-8, 0],
+            [-10, 0],
+            [-10, 0],
+            [-10, 0],
+            [-10, 0],
+            [-10, 0],
+            [-8, 0],
+            [-10, 0],
+            [-9, 0],
+            [-10, 0],
+            [-9, 0],
+            [-8, 0],
+            [-10, 0],
+            [-8, 0],
+            [-3, 0],
+        ];
     }
 
     getLevelMap() {
+        // prettier-ignore
         return [
             [
                 WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, { ...DOOR, to: LEVEL_7 }, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, WALL_BLUE, BLANK, BLANK, BLUEBRICK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, { ...DOOR, to: LEVEL_8 }, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, BLUEBRICK, STICK, CROWN, CROWN, CROWN, CROWN, CROWN, CROWN, CROWN, CROWN, CROWN, CROWN, CROWN, CROWN, STICK, { ...PURPLE_SCAFFOLD, rotated: 270 },

@@ -48,8 +48,20 @@ class FakeContainer {
         this.y = 0;
         this.visible = true;
         this.destroyed = false;
-        this.scale = { x: 1, y: 1, set(sx, sy = sx) { this.x = sx; this.y = sy; } };
-        this.position = { set: (x, y) => { this.x = x; this.y = y; } };
+        this.scale = {
+            x: 1,
+            y: 1,
+            set(sx, sy = sx) {
+                this.x = sx;
+                this.y = sy;
+            },
+        };
+        this.position = {
+            set: (x, y) => {
+                this.x = x;
+                this.y = y;
+            },
+        };
     }
     addChild(...children) {
         for (const c of children) {
@@ -218,10 +230,17 @@ const resources = {
 {
     const model = new MyModel();
     let emitCount = 0;
-    model.onJetpackChange(() => { emitCount++; });
+    model.onJetpackChange(() => {
+        emitCount++;
+    });
     model.setHasJetpack(true);
     model.setJetpackFuel(100);
-    const header = new Header(model, { x: 0, y: 0, width: 20, height: 1 }, resources, { x: 0, y: 166 / 16, width: 20, height: 34 / 16 });
+    const header = new Header(model, { x: 0, y: 0, width: 20, height: 1 }, resources, {
+        x: 0,
+        y: 166 / 16,
+        width: 20,
+        height: 34 / 16,
+    });
     const seg0 = header.jetpackFuelFill.container.children[0];
     assert.strictEqual(header.jetpackFuelFill.container.children.length, 60);
 
@@ -244,7 +263,11 @@ const resources = {
     const initialChildren = go.statusContainer.children.slice();
     const initialRowRef = go.highScoreCursorText;
     go.update(18);
-    assert.strictEqual(go.statusContainer.children[0], initialChildren[0], 'statusContainer headings should not be rebuilt on cursor blink');
+    assert.strictEqual(
+        go.statusContainer.children[0],
+        initialChildren[0],
+        'statusContainer headings should not be rebuilt on cursor blink'
+    );
     assert.strictEqual(go.highScoreCursorText, initialRowRef);
     assert.strictEqual(go.chaseIndex > 0, true, 'GameOverScreen high-score chasing border should animate');
     go.destroy();
@@ -275,8 +298,13 @@ const resources = {
     let restartedTo = null;
     let quitToGameOver = false;
     const fakeLM = {
-        loadLevel: id => { restartedTo = id; return Promise.resolve(); },
-        showGameOverScreen: () => { quitToGameOver = true; },
+        loadLevel: id => {
+            restartedTo = id;
+            return Promise.resolve();
+        },
+        showGameOverScreen: () => {
+            quitToGameOver = true;
+        },
     };
     model.setCurrentLevel({ name: 'level_1' });
     const fk = new FunctionKeyController(appContainer, resources, model, fakeLM);
@@ -301,7 +329,11 @@ const resources = {
     dispatchKey('F3');
     dispatchKey('KeyY');
     assert.strictEqual(restartedTo, 4, 'F3 restart should reload the saved level from cookie like a page refresh');
-    assert.strictEqual(model.getScore(), 1200, 'F3 restart should restore saved cookie score without wiping settings/history');
+    assert.strictEqual(
+        model.getScore(),
+        1200,
+        'F3 restart should restore saved cookie score without wiping settings/history'
+    );
 
     dispatchKey('F10');
     dispatchKey('KeyN');
@@ -326,12 +358,12 @@ const resources = {
             headerDivider: { texture: tex16x2 },
         },
     };
-    const header = new Header(
-        new MyModel(),
-        { x: 0, y: 0, width: 20, height: 1 },
-        divRes,
-        { x: 0, y: 166 / 16, width: 20, height: 34 / 16 }
-    );
+    const header = new Header(new MyModel(), { x: 0, y: 0, width: 20, height: 1 }, divRes, {
+        x: 0,
+        y: 166 / 16,
+        width: 20,
+        height: 34 / 16,
+    });
     const topDividers = header.topBar.children.filter(c => c && c.texture === tex16x2);
     assert.strictEqual(topDividers.length, 20, '16px divider tile should repeat 20 times across 320px');
     assert.strictEqual(topDividers[0].x, 0);

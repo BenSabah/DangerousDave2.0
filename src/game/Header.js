@@ -160,9 +160,7 @@ export default class Header extends PIXI.Container {
         this.jetpackIndicator.position.set(0, 4);
 
         const jetLabelTex = images && images.footerJetpack ? images.footerJetpack.texture : null;
-        const jetLabel = jetLabelTex
-            ? new PIXI.Sprite(jetLabelTex)
-            : new BitmapText(this.resources, 'JETPACK');
+        const jetLabel = jetLabelTex ? new PIXI.Sprite(jetLabelTex) : new BitmapText(this.resources, 'JETPACK');
         jetLabel.position.set(4, 0);
         this.jetpackIndicator.addChild(jetLabel);
 
@@ -258,7 +256,10 @@ export default class Header extends PIXI.Container {
             if (hasJetpack && this.jetpackFuelFill) {
                 const { container, totalSegments } = this.jetpackFuelFill;
                 const clampedFuel = Math.max(0, Math.min(100, fuel));
-                const activeSegments = Math.max(0, Math.min(totalSegments, Math.ceil((totalSegments * clampedFuel) / 100)));
+                const activeSegments = Math.max(
+                    0,
+                    Math.min(totalSegments, Math.ceil((totalSegments * clampedFuel) / 100))
+                );
                 if (activeSegments !== this.lastJetpackSegments) {
                     const currentCount = container.children.length;
                     for (let i = currentCount; i < activeSegments; i++) {
@@ -341,10 +342,7 @@ export default class Header extends PIXI.Container {
         }
 
         const slotWidth = LIVES_SLOTS * blockSize;
-        const step =
-            count <= LIVES_SLOTS
-                ? blockSize
-                : Math.max(6, Math.floor((slotWidth - blockSize) / (count - 1)));
+        const step = count <= LIVES_SLOTS ? blockSize : Math.max(6, Math.floor((slotWidth - blockSize) / (count - 1)));
 
         for (let i = 0; i < count; i++) {
             const icon = new PIXI.Sprite(lifeTexture);
