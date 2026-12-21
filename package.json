@@ -1,32 +1,32 @@
 {
-  "name": "game",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "optimize-images": "node scripts/optimizeImages.js",
-    "stamp-images": "node scripts/stampImageComments.js",
-    "prestart": "node scripts/stampImageComments.js",
-    "start": "webpack serve --mode development",
-    "prebuild": "node scripts/stampImageComments.js",
-    "build": "webpack --mode production",
-    "test": "node scripts/runTests.js"
-  },
-  "author": "Ben Sabah",
-  "license": "ISC",
-  "devDependencies": {
-    "@babel/core": "^7.2.2",
-    "@babel/preset-env": "^7.3.1",
-    "babel-loader": "9.0.0",
-    "copy-webpack-plugin": "9.0.0",
-    "html-loader": "^5.0.0",
-    "html-webpack-plugin": "^5.6.0",
-    "webpack": "5.91.0",
-    "webpack-cli": "^5.1.4",
-    "webpack-dev-server": "^5.0.4"
-  },
-  "dependencies": {
-    "pixi.js": "5.2.1",
-    "pixi.js-keyboard": "^1.0.9"
-  }
+    "name": "game",
+    "version": "1.0.0",
+    "description": "",
+    "main": "index.js",
+    "scripts": {
+        "optimize-images": "node scripts/optimizeImages.js",
+        "stamp-images": "node scripts/stampImageComments.js",
+        "prestart": "node scripts/stampImageComments.js",
+        "start": "webpack serve --mode development",
+        "prebuild": "node scripts/stampImageComments.js",
+        "build": "webpack --mode production",
+        "test": "node scripts/runTests.js"
+    },
+    "author": "Ben Sabah",
+    "license": "ISC",
+    "devDependencies": {
+        "@babel/core": "^7.2.2",
+        "@babel/preset-env": "^7.3.1",
+        "babel-loader": "9.0.0",
+        "copy-webpack-plugin": "9.0.0",
+        "html-loader": "^5.0.0",
+        "html-webpack-plugin": "^5.6.0",
+        "webpack": "5.91.0",
+        "webpack-cli": "^5.1.4",
+        "webpack-dev-server": "^5.0.4"
+    },
+    "dependencies": {
+        "pixi.js": "5.2.1",
+        "pixi.js-keyboard": "^1.0.9"
+    }
 }

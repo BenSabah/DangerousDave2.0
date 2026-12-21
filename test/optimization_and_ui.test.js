@@ -397,7 +397,11 @@ const resources = {
     const firstLifeSprite = hdr.livesContainer.children[0];
     model.setLives(3);
     assert.strictEqual(hdr.livesContainer.children.length, 3);
-    assert.strictEqual(hdr.livesContainer.children[0], firstLifeSprite, 'Header.updateLives reuses pooled icon sprites');
+    assert.strictEqual(
+        hdr.livesContainer.children[0],
+        firstLifeSprite,
+        'Header.updateLives reuses pooled icon sprites'
+    );
     model.setLives(1);
     assert.strictEqual(hdr.livesContainer.children.length, 1);
     assert.strictEqual(hdr.livesContainer.children[0], firstLifeSprite);

@@ -1,5 +1,5 @@
 const path = require('path');
-const HtmlWebPackPlugin = require("html-webpack-plugin");
+const HtmlWebPackPlugin = require('html-webpack-plugin');
 const CopyPlugin = require('copy-webpack-plugin');
 const { stampAllImages } = require('./scripts/stampImageComments');
 
@@ -25,16 +25,16 @@ module.exports = {
                 test: /\.(js)$/,
                 exclude: /node_modules/,
                 use: {
-                    loader: "babel-loader"
-                }
+                    loader: 'babel-loader',
+                },
             },
             {
                 test: /\.html$/,
                 use: {
-                    loader: 'html-loader'
-                }
-            }
-        ]
+                    loader: 'html-loader',
+                },
+            },
+        ],
     },
     devtool: 'source-map',
 
@@ -42,14 +42,12 @@ module.exports = {
         new StampImagesPlugin(),
 
         new HtmlWebPackPlugin({
-            template: "./index.html",
-            filename: "./index.html"
+            template: './index.html',
+            filename: './index.html',
         }),
 
         new CopyPlugin({
-            patterns: [
-                {from: "./resources/", to: './resources/'},
-            ],
-        })
-    ]
+            patterns: [{ from: './resources/', to: './resources/' }],
+        }),
+    ],
 };

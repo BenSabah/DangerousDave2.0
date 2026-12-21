@@ -161,7 +161,22 @@ class HazardTestLevel extends BaseLevel {
     getLevelMap() {
         const { BLANK, REDBRICK, DIAMOND_BLUE, FIRE, WEIRDWEEDS, WATER } = BLOCKS;
         return [
-            [BLANK, BLANK, DIAMOND_BLUE, BLANK, FIRE, BLANK, BLANK, BLANK, WEIRDWEEDS, BLANK, BLANK, BLANK, WATER, BLANK],
+            [
+                BLANK,
+                BLANK,
+                DIAMOND_BLUE,
+                BLANK,
+                FIRE,
+                BLANK,
+                BLANK,
+                BLANK,
+                WEIRDWEEDS,
+                BLANK,
+                BLANK,
+                BLANK,
+                WATER,
+                BLANK,
+            ],
             [
                 REDBRICK,
                 REDBRICK,
