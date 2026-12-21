@@ -1,4 +1,6 @@
 import * as PIXI from 'pixi.js';
+import BitmapText from '../BitmapText';
+import { Resources } from '../../config/resources';
 
 const MOBILE_UA_RE = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i;
 const DEADZONE_RATIO = 0.18;
@@ -87,6 +89,7 @@ export default class MobileControls {
         this.doc = options.doc !== undefined ? options.doc : typeof document !== 'undefined' ? document : null;
         this.nav = options.nav !== undefined ? options.nav : typeof navigator !== 'undefined' ? navigator : null;
         this.interaction = options.interaction || null;
+        this.resources = options.resources || Resources;
 
         this.enabled = false;
         this.destroyed = false;
@@ -220,25 +223,31 @@ export default class MobileControls {
         this.drawJoystickRing(ring, baseRadius, false);
         container.addChild(ring);
 
+        const hasBrightnessFilter = Boolean(PIXI.filters && typeof PIXI.filters.ColorMatrixFilter === 'function');
+        const arrowTex = this.getArrowTexture() || (PIXI.Texture ? PIXI.Texture.EMPTY : null);
         const dirSpecs = [
-            ['up', 0, -64, [0, -10, -10, 8, 10, 8]],
-            ['down', 0, 64, [0, 10, -10, -8, 10, -8]],
-            ['left', -64, 0, [-10, 0, 8, -10, 8, 10]],
-            ['right', 64, 0, [10, 0, -8, -10, -8, 10]],
+            ['up', 0, -64, -Math.PI / 2],
+            ['down', 0, 64, Math.PI / 2],
+            ['left', -64, 0, Math.PI],
+            ['right', 64, 0, 0],
         ];
         const chevrons = {};
-        for (const [dir, cx, cy, pts] of dirSpecs) {
-            const g = new PIXI.Graphics();
-            g.position.set(cx, cy);
-            g.beginFill(0xffffff, 0.35);
-            if (typeof g.drawPolygon === 'function') {
-                g.drawPolygon(pts);
+        for (const [dir, cx, cy, rot] of dirSpecs) {
+            const arrow = new PIXI.Sprite(arrowTex);
+            arrow.anchor.set(0.5, 0.5);
+            arrow.scale.set(1.5);
+            arrow.rotation = rot;
+            arrow.position.set(cx, cy);
+            arrow.alpha = 0.8;
+            arrow.tint = 0xffffff;
+            if (hasBrightnessFilter) {
+                const filter = new PIXI.filters.ColorMatrixFilter();
+                filter.brightness(2.2, false);
+                arrow._brightFilter = filter;
+                arrow.filters = [filter];
             }
-            g.endFill();
-            g.alpha = 0.4;
-            g._pts = pts;
-            container.addChild(g);
-            chevrons[dir] = g;
+            container.addChild(arrow);
+            chevrons[dir] = arrow;
         }
 
         const knob = new PIXI.Graphics();
@@ -301,31 +310,23 @@ export default class MobileControls {
         const bg = new PIXI.Graphics();
         container.addChild(bg);
 
-        let mainText = null;
-        let subText = null;
-        if (typeof PIXI.Text === 'function') {
-            mainText = new PIXI.Text(label, {
-                fontFamily: 'Courier New, Courier, monospace',
-                fontSize: 22,
-                fontWeight: 'bold',
-                fill: 0xeef3ff,
-                align: 'center',
-            });
-            mainText.anchor.set(0.5, 0.5);
-            mainText.position.set(0, -10);
-            container.addChild(mainText);
+        const mainScale = 2.5;
+        const subScale = 1.15;
+        const mainText = new BitmapText(this.resources, label, {
+            font: 'white',
+            tint: 0xeef3ff,
+        });
+        mainText.scale.set(mainScale);
+        mainText.position.set(-mainText.textWidth * mainScale * 0.5, -19);
+        container.addChild(mainText);
 
-            subText = new PIXI.Text(subLabel, {
-                fontFamily: 'Courier New, Courier, monospace',
-                fontSize: 12,
-                fontWeight: 'bold',
-                fill: accentColor,
-                align: 'center',
-            });
-            subText.anchor.set(0.5, 0.5);
-            subText.position.set(0, 16);
-            container.addChild(subText);
-        }
+        const subText = new BitmapText(this.resources, subLabel, {
+            font: 'white',
+            tint: accentColor,
+        });
+        subText.scale.set(subScale);
+        subText.position.set(-subText.textWidth * subScale * 0.5, 11);
+        container.addChild(subText);
 
         parent.addChild(container);
 
@@ -334,6 +335,10 @@ export default class MobileControls {
         container._accentColor = accentColor;
         container._mainText = mainText;
         container._subText = subText;
+        container._mainLabel = label;
+        container._subLabel = subLabel;
+        container._mainScale = mainScale;
+        container._subScale = subScale;
         container._enabled = Boolean(isAvailable);
         this.applyButtonVisualState(container, false);
 
@@ -374,14 +379,45 @@ export default class MobileControls {
         if (!enabled) {
             container.scale.set(1);
         }
-        if (container._mainText && container._mainText.style) {
-            container._mainText.style.fill = enabled ? 0xeef3ff : 0x7c8496;
+        if (container._mainText && typeof container._mainText.setTint === 'function') {
+            container._mainText.setTint(enabled ? 0xeef3ff : 0x7c8496);
         }
-        if (container._subText && container._subText.style) {
-            container._subText.style.fill = enabled ? container._accentColor : 0x6b7280;
+        if (container._subText && typeof container._subText.setTint === 'function') {
+            container._subText.setTint(enabled ? container._accentColor : 0x6b7280);
         }
         if (container._bg) {
             this.drawButtonBg(container._bg, container._radius, container._accentColor, pressed && enabled, enabled);
+        }
+    }
+
+    getArrowTexture() {
+        const images = this.resources && this.resources.images ? this.resources.images : null;
+        return images && images.arrow && images.arrow.texture ? images.arrow.texture : null;
+    }
+
+    refreshLabels() {
+        const arrowTex = this.getArrowTexture();
+        if (arrowTex) {
+            for (const dir of ['up', 'down', 'left', 'right']) {
+                const arrow = this.dirChevrons[dir];
+                if (arrow) {
+                    arrow.texture = arrowTex;
+                }
+            }
+        }
+        for (const container of [this.altButton, this.ctrlButton]) {
+            if (!container) continue;
+            if (container._mainText) {
+                container._mainText.currentText = null;
+                container._mainText.setText(container._mainLabel);
+                container._mainText.position.set(-container._mainText.textWidth * container._mainScale * 0.5, -19);
+            }
+            if (container._subText) {
+                container._subText.currentText = null;
+                container._subText.setText(container._subLabel);
+                container._subText.position.set(-container._subText.textWidth * container._subScale * 0.5, 11);
+            }
+            this.applyButtonVisualState(container, false);
         }
     }
 
@@ -471,8 +507,15 @@ export default class MobileControls {
             this.joystickKnob.position.set(state.clampedX, state.clampedY);
         }
         for (const dir of ['up', 'down', 'left', 'right']) {
-            const g = this.dirChevrons[dir];
-            if (g) g.alpha = state[dir] ? 1 : 0.4;
+            const arrow = this.dirChevrons[dir];
+            if (arrow) {
+                const active = Boolean(state[dir]);
+                arrow.alpha = active ? 1 : 0.8;
+                arrow.tint = active ? 0x55ffff : 0xffffff;
+                if (arrow._brightFilter && typeof arrow._brightFilter.brightness === 'function') {
+                    arrow._brightFilter.brightness(active ? 2.5 : 2.2, false);
+                }
+            }
         }
     }
 

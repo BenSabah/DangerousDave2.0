@@ -1,3 +1,4 @@
+const path = require('path');
 const HtmlWebPackPlugin = require("html-webpack-plugin");
 const CopyPlugin = require('copy-webpack-plugin');
 const { stampAllImages } = require('./scripts/stampImageComments');
@@ -13,6 +14,11 @@ class StampImagesPlugin {
 }
 
 module.exports = {
+    resolve: {
+        alias: {
+            'pixi.js$': path.resolve(__dirname, 'src/pixi.js'),
+        },
+    },
     module: {
         rules: [
             {

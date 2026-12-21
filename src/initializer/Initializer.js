@@ -6,7 +6,7 @@ import ControlPanelScreen from '../game/ControlPanelScreen';
 import FunctionKeyController from '../game/ui/FunctionKeyController';
 
 export default class Initializer {
-    constructor(appContainer, app, model) {
+    constructor(appContainer, app, model, options = {}) {
         this.cheatScreen = null;
         this.controlPanel = null;
         this.functionKeys = null;
@@ -14,6 +14,9 @@ export default class Initializer {
 
         const loadComplete = new AssetsLoader().load();
         loadComplete.then(() => {
+            if (typeof options.onAssetsLoaded === 'function') {
+                options.onAssetsLoaded();
+            }
             appContainer.interactive = true;
             appContainer.sortableChildren = true;
             app.stage.addChild(appContainer);

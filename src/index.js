@@ -23,10 +23,12 @@ document.getElementById('app').appendChild(app.view);
 
 let model = new MyModel();
 const sound = new SoundManager(model);
-const initializer = new Initializer(appContainer, app, model);
 const interactionPlugin = app.renderer && app.renderer.plugins ? app.renderer.plugins.interaction : null;
 const mobileControls = new MobileControls(app.stage, stageWidth, stageHeight, {
     interaction: interactionPlugin,
+});
+const initializer = new Initializer(appContainer, app, model, {
+    onAssetsLoaded: () => mobileControls.refreshLabels(),
 });
 
 const Keyboard = require('pixi.js-keyboard');

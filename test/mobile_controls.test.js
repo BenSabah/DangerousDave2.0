@@ -77,12 +77,21 @@ class FakeGraphics extends FakeDisplayObject {
     drawPolygon() {}
 }
 
-class FakeText extends FakeDisplayObject {
-    constructor(text, style) {
+class FakeSprite extends FakeDisplayObject {
+    constructor(texture) {
         super();
-        this.text = text;
-        this.style = style;
+        this.texture = texture;
+        this.tint = 0xffffff;
         this.anchor = { set() {} };
+    }
+}
+
+class FakeColorMatrixFilter {
+    constructor() {
+        this.brightnessValue = 1;
+    }
+    brightness(v) {
+        this.brightnessValue = v;
     }
 }
 
@@ -97,8 +106,9 @@ class FakeCircle {
 const pixiMock = {
     Container: FakeDisplayObject,
     Graphics: FakeGraphics,
-    Text: FakeText,
+    Sprite: FakeSprite,
     Circle: FakeCircle,
+    filters: { ColorMatrixFilter: FakeColorMatrixFilter },
 };
 
 function loadEsModule(absPath) {
@@ -233,7 +243,18 @@ const { KONAMI_SEQUENCE } = loadEsModule(path.join(repoRoot, 'src/game/CheatScre
         const doc = { body, querySelector: sel => (sel === 'canvas' ? mockCanvas : null) };
         const nav = { userAgent: isMobile ? 'Android Mobile' : 'Windows Desktop', maxTouchPoints: isMobile ? 5 : 0 };
         const stage = new FakeDisplayObject();
-        return { win, doc, nav, stage, body };
+        const fontTextures = {};
+        for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ ') {
+            fontTextures[ch === ' ' ? 'space.png' : `${ch}.png`] = { width: 8, height: 8 };
+        }
+        const arrowTex = { width: 16, height: 16, _name: 'arrow' };
+        const resources = {
+            images: {
+                arrow: { texture: arrowTex },
+                font_white: { spritesheet: { textures: fontTextures } },
+            },
+        };
+        return { win, doc, nav, stage, body, resources };
     }
 
     // Desktop should keep PIXI controls layer completely unmounted
@@ -254,6 +275,13 @@ const { KONAMI_SEQUENCE } = loadEsModule(path.join(repoRoot, 'src/game/CheatScre
     assert.strictEqual(mobEnv.stage.children[0], mc.layer);
     assert(mc.joystickContainer.x < 640, 'Joystick must sit on left half of stage');
     assert(mc.altButton.x > 640 && mc.ctrlButton.x > 640, 'ALT and CTRL buttons must sit on right half of stage');
+    assert.strictEqual(mc.dirChevrons.up.texture, mobEnv.resources.images.arrow.texture);
+    assert.strictEqual(mc.dirChevrons.up.rotation, -Math.PI / 2);
+    assert.strictEqual(mc.dirChevrons.down.rotation, Math.PI / 2);
+    assert.strictEqual(mc.dirChevrons.left.rotation, Math.PI);
+    assert.strictEqual(mc.dirChevrons.right.rotation, 0);
+    assert.strictEqual(mc.dirChevrons.up.alpha, 0.8);
+    assert.strictEqual(mc.dirChevrons.up._brightFilter.brightnessValue, 2.2);
 
     // Drag joystick up-right + hold simultaneous CTRL & ALT
     const { x: jx, y: jy } = mc.joystickCenter;
@@ -331,6 +359,21 @@ const { KONAMI_SEQUENCE } = loadEsModule(path.join(repoRoot, 'src/game/CheatScre
     assert.strictEqual(mc.altButton.interactive, true);
     assert.strictEqual(mc.ctrlButton.alpha, 1);
     assert.strictEqual(mc.altButton.alpha, 1);
+
+    // Verify BitmapText button labels render glyphs & update tint on enable/disable
+    assert.strictEqual(mc.altButton._mainText.children.length, 3, 'ALT label should render 3 bitmap font sprites');
+    assert.strictEqual(mc.altButton._subText.children.length, 7, 'JETPACK label should render 7 bitmap font sprites');
+    assert.strictEqual(mc.ctrlButton._mainText.children.length, 4, 'CTRL label should render 4 bitmap font sprites');
+    assert.strictEqual(mc.ctrlButton._subText.children.length, 5, 'SHOOT label should render 5 bitmap font sprites');
+
+    mc.setActionAvailability({ shoot: false, jetpack: false });
+    assert.strictEqual(mc.ctrlButton._mainText.tint, 0x7c8496);
+    assert.strictEqual(mc.altButton._subText.tint, 0x6b7280);
+
+    mc.refreshLabels();
+    mc.setActionAvailability({ shoot: true, jetpack: true });
+    assert.strictEqual(mc.ctrlButton._mainText.tint, 0xeef3ff);
+    assert.strictEqual(mc.altButton._subText.tint, 0x55ffff);
 
     mc.destroy();
     assert.strictEqual(mobEnv.stage.children.length, 0);
