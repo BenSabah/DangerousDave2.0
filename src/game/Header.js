@@ -57,6 +57,7 @@ export default class Header extends PIXI.Container {
 
         this.footer = null;
         this.trophyPrompt = null;
+        this.trophySprites = [];
         this.jetpackIndicator = null;
         this.jetpackFuelFill = null;
         this.jetpackSegmentPool = [];
@@ -130,6 +131,9 @@ export default class Header extends PIXI.Container {
         if (frames && frames.length) {
             const sprite = new PIXI.AnimatedSprite(frames);
             sprite.animationSpeed = 0.1;
+            if (typeof sprite.update === 'function') {
+                sprite.autoUpdate = false;
+            }
             sprite.play();
             return sprite;
         }
@@ -218,6 +222,7 @@ export default class Header extends PIXI.Container {
         const { node: message, width: messageWidth, offsetY: messageY } = this.createFooterMessage();
         const leftTrophy = this.createTrophySprite();
         const rightTrophy = this.createTrophySprite();
+        this.trophySprites = [leftTrophy, rightTrophy].filter(Boolean);
 
         const trophyWidth = leftTrophy ? leftTrophy.width || 16 : 0;
         const gap = trophyWidth > 0 ? 2 : 0;
@@ -286,6 +291,16 @@ export default class Header extends PIXI.Container {
             this.trophyPrompt.visible = Boolean(collected);
         }
         this.updateEquipmentUI();
+    }
+
+    update(dt) {
+        if (!this.trophyPrompt || !this.trophyPrompt.visible || !this.trophySprites.length) return;
+        for (let i = 0; i < this.trophySprites.length; i++) {
+            const sprite = this.trophySprites[i];
+            if (typeof sprite.update === 'function') {
+                sprite.update(dt);
+            }
+        }
     }
 
     formatScore(score) {
@@ -397,6 +412,7 @@ export default class Header extends PIXI.Container {
             }
         }
         this.livesIconPool.length = 0;
+        this.trophySprites.length = 0;
         this.livesFallbackText = null;
         super.destroy(options);
     }

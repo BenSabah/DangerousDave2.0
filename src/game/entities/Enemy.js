@@ -36,6 +36,9 @@ export default class Enemy extends PIXI.Container {
 
         this.sprite = new PIXI.AnimatedSprite(frames);
         this.sprite.animationSpeed = 0.12;
+        if (typeof this.sprite.update === 'function') {
+            this.sprite.autoUpdate = false;
+        }
         this.sprite.play();
         this.addChild(this.sprite);
     }

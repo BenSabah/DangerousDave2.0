@@ -58,6 +58,9 @@ export default class BaseLevel extends PIXI.Container {
         this.addChild(this.worldContainer);
         this.worldMask = null;
         this.debugGraphics = [];
+        this.animatedBlocks = [];
+        this.culledMinCol = null;
+        this.culledMaxCol = null;
 
         this.fillScreenArea(this.getGameScreenDimensions(), this.getLevelMap());
         this.createEnemies();
@@ -149,6 +152,10 @@ export default class BaseLevel extends PIXI.Container {
                 }
                 const blockData = Utils.getBlockData(blockEntry);
                 const symbol = this.createBlock(blockEntry, areaDimensions.x + x, areaDimensions.y + y, blockData);
+                if (symbol.blockSprite && typeof symbol.blockSprite.update === 'function') {
+                    symbol.blockSprite.autoUpdate = false;
+                    this.animatedBlocks.push(symbol);
+                }
                 this.worldContainer.addChild(symbol);
                 if (this.tileGrid[y]) {
                     this.tileGrid[y][x] = symbol;
@@ -187,6 +194,7 @@ export default class BaseLevel extends PIXI.Container {
         }
 
         this.gameBounds = { left, top, right, bottom };
+        this.updateViewportCulling();
 
         if (isDebugMode()) {
             this.drawRect(this.getHeaderDimensions(), 0x0000ff, 2);
@@ -294,6 +302,10 @@ export default class BaseLevel extends PIXI.Container {
         if (index === -1) return;
 
         this.collectableBlocks.splice(index, 1);
+        const animIndex = this.animatedBlocks.indexOf(block);
+        if (animIndex !== -1) {
+            this.animatedBlocks.splice(animIndex, 1);
+        }
         const loc = block.mapLocation;
         const gridRow = loc ? loc.y - Math.floor(this.gridOriginY / blockSize) : -1;
         const gridCol = loc ? loc.x - Math.floor(this.gridOriginX / blockSize) : -1;
@@ -459,6 +471,51 @@ export default class BaseLevel extends PIXI.Container {
     setScrollCol(col) {
         this.scrollCol = Math.max(0, Math.min(this.maxScrollCol, Math.floor(col)));
         this.worldContainer.x = -this.scrollCol * blockSize;
+        this.updateViewportCulling();
+    }
+
+    updateViewportCulling() {
+        if (!this.tileGrid || this.gridRows <= 0 || this.gridCols <= 0) return;
+        const minCol = Math.max(0, this.scrollCol - 1);
+        const maxCol = Math.min(this.gridCols - 1, this.scrollCol + 20);
+        if (minCol === this.culledMinCol && maxCol === this.culledMaxCol) return;
+
+        if (this.culledMinCol === null) {
+            for (let r = 0; r < this.gridRows; r++) {
+                const row = this.tileGrid[r];
+                for (let c = 0; c < this.gridCols; c++) {
+                    if (row[c]) row[c].visible = c >= minCol && c <= maxCol;
+                }
+            }
+        } else {
+            const hideLeftEnd = Math.min(this.culledMaxCol + 1, minCol);
+            for (let c = this.culledMinCol; c < hideLeftEnd; c++) {
+                for (let r = 0; r < this.gridRows; r++) {
+                    if (this.tileGrid[r][c]) this.tileGrid[r][c].visible = false;
+                }
+            }
+            const hideRightStart = Math.max(this.culledMinCol, maxCol + 1);
+            for (let c = hideRightStart; c <= this.culledMaxCol; c++) {
+                for (let r = 0; r < this.gridRows; r++) {
+                    if (this.tileGrid[r][c]) this.tileGrid[r][c].visible = false;
+                }
+            }
+            const showRightStart = Math.max(minCol, this.culledMaxCol + 1);
+            for (let c = showRightStart; c <= maxCol; c++) {
+                for (let r = 0; r < this.gridRows; r++) {
+                    if (this.tileGrid[r][c]) this.tileGrid[r][c].visible = true;
+                }
+            }
+            const showLeftEnd = Math.min(maxCol + 1, this.culledMinCol);
+            for (let c = minCol; c < showLeftEnd; c++) {
+                for (let r = 0; r < this.gridRows; r++) {
+                    if (this.tileGrid[r][c]) this.tileGrid[r][c].visible = true;
+                }
+            }
+        }
+
+        this.culledMinCol = minCol;
+        this.culledMaxCol = maxCol;
     }
 
     isCameraPanning() {
@@ -545,6 +602,17 @@ export default class BaseLevel extends PIXI.Container {
         const dt = Math.min(Math.max(delta, 0), 2);
         if (dt === 0) return;
 
+        for (let i = 0; i < this.animatedBlocks.length; i++) {
+            const block = this.animatedBlocks[i];
+            if (block.visible && block.blockSprite && typeof block.blockSprite.update === 'function') {
+                block.blockSprite.update(dt);
+            }
+        }
+
+        if (this.header && typeof this.header.update === 'function') {
+            this.header.update(dt);
+        }
+
         if (this.isCameraPanning()) {
             this.stepCameraPan(dt);
             return;
@@ -592,7 +660,12 @@ export default class BaseLevel extends PIXI.Container {
             const hasEnemyBullet = this.hasActiveBullet('enemy', enemy.slotIndex);
             enemy.update(dt, viewMinX, viewMaxX, daveCenterX, hasEnemyBullet, this.spawnEnemyBullet);
 
-            if (enemy.isOnScreen(viewMinX, viewMaxX)) {
+            const onScreen = enemy.isOnScreen(viewMinX, viewMaxX);
+            enemy.visible = onScreen || enemy.isOnScreen(viewMinX - 32, viewMaxX + 32);
+            if (enemy.visible && enemy.sprite && typeof enemy.sprite.update === 'function') {
+                enemy.sprite.update(dt);
+            }
+            if (onScreen) {
                 if (Utils.rectsOverlap(daveBox, enemy.getHitbox())) {
                     enemy.alive = false;
                     enemy.visible = false;
