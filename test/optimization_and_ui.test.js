@@ -173,9 +173,21 @@ const texA = { width: 8, height: 8 };
 const texPiece = { width: 2, height: 4 };
 const resources = {
     images: {
-        [WHITE_FONT_GLYPHS[' ']]: { texture: texSpace },
-        [WHITE_FONT_GLYPHS.A]: { texture: texA },
-        [GREEN_FONT_GLYPHS[' ']]: { texture: texSpace },
+        font_white: {
+            spritesheet: {
+                textures: {
+                    [WHITE_FONT_GLYPHS[' ']]: texSpace,
+                    [WHITE_FONT_GLYPHS.A]: texA,
+                },
+            },
+        },
+        font_green: {
+            spritesheet: {
+                textures: {
+                    [GREEN_FONT_GLYPHS[' ']]: texSpace,
+                },
+            },
+        },
         jetpackBarPiece: { texture: texPiece },
     },
 };

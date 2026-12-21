@@ -11,18 +11,21 @@ const BITMAP_GLYPH_HEIGHT = 16;
 
 const FONT_CONFIG = {
     green: {
+        sheetKey: 'font_green',
         glyphs: GREEN_FONT_GLYPHS,
         width: BITMAP_GLYPH_WIDTH,
         height: BITMAP_GLYPH_HEIGHT,
         offsets: { V: -1 },
     },
     white: {
+        sheetKey: 'font_white',
         glyphs: WHITE_FONT_GLYPHS,
         width: 8,
         height: 8,
         offsets: {},
     },
     black: {
+        sheetKey: 'font_black',
         glyphs: BLACK_FONT_GLYPHS,
         width: 8,
         height: 8,
@@ -62,14 +65,14 @@ export default class BitmapText extends PIXI.Container {
 
         const cfg = FONT_CONFIG[this.fontName];
         const images = this.resources && this.resources.images ? this.resources.images : null;
+        const fontRes = images && images[cfg.sheetKey];
+        const textures = fontRes && fontRes.spritesheet ? fontRes.spritesheet.textures : null;
         const spaceKey = cfg.glyphs[' '];
+        const spaceTex = (spaceKey && textures && textures[spaceKey]) || null;
         for (let i = 0; i < normalized.length; i++) {
             const char = normalized[i];
             const glyphKey = cfg.glyphs[char];
-            const texture =
-                (glyphKey && images && images[glyphKey] && images[glyphKey].texture) ||
-                (spaceKey && images && images[spaceKey] && images[spaceKey].texture) ||
-                null;
+            const texture = (glyphKey && textures && textures[glyphKey]) || spaceTex;
 
             if (texture) {
                 const sprite = new PIXI.Sprite(texture);

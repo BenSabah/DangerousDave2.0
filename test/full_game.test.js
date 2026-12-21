@@ -199,8 +199,24 @@ for (const entry of images) {
     const full = path.join(repoRoot, rel);
     assert(fs.existsSync(full), `Missing resource file: ${full}`);
     if (rel.endsWith('.json')) {
+        const sheetJson = JSON.parse(fs.readFileSync(full, 'utf8'));
+        const sheetImg = sheetJson.meta && sheetJson.meta.image;
+        if (sheetImg) {
+            const imgPath = path.join(path.dirname(full), sheetImg);
+            assert(fs.existsSync(imgPath), `Missing spritesheet image: ${imgPath}`);
+        }
+        const textures = {};
+        if (sheetJson.frames) {
+            for (const [frameKey, frameDef] of Object.entries(sheetJson.frames)) {
+                const size = frameDef.sourceSize || frameDef.frame || { w: 16, h: 16 };
+                textures[frameKey] = { width: size.w, height: size.h, _name: frameKey };
+            }
+        }
         mockResImages[entry.name] = {
-            spritesheet: { animations: { [entry.name]: [{ width: 16, height: 16 }] } },
+            spritesheet: {
+                animations: { [entry.name]: [{ width: 16, height: 16 }] },
+                textures,
+            },
         };
     } else {
         mockResImages[entry.name] = {

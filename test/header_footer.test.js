@@ -139,9 +139,11 @@ const images = {
     jetpackBarPiece: { texture: texJetPiece },
     trophy: { spritesheet: { animations: { trophy: [tex16, tex16] } } },
 };
+const greenFontTextures = {};
 for (const key of Object.values(GREEN_FONT_GLYPHS)) {
-    images[key] = { texture: glyphTex };
+    greenFontTextures[key] = glyphTex;
 }
+images.font_green = { spritesheet: { textures: greenFontTextures } };
 const resources = { images };
 
 class HudTestLevel extends BaseLevel {

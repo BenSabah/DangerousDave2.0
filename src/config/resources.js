@@ -25,7 +25,6 @@ const greenFontFiles = {
     V: 'V',
     ':': 'colon',
     ' ': 'space',
-    _: 'underscore',
 };
 
 const commonFontFiles = {
@@ -79,38 +78,26 @@ const commonFontFiles = {
     '&': 'ampersand',
 };
 
-function buildGlyphMap(prefix, files, spaceName) {
+function buildGlyphMap(files, spaceName) {
     const map = {};
     for (const char of Object.keys(files)) {
-        map[char] = `${prefix}${files[char]}`;
+        map[char] = `${files[char]}.png`;
     }
     if (spaceName) {
-        map[' '] = `${prefix}${spaceName}`;
+        map[' '] = `${spaceName}.png`;
     }
     return map;
 }
 
-function buildFontEntries(glyphMap, files, folder, spaceName) {
-    const entries = Object.keys(files).map(char => ({
-        name: glyphMap[char],
-        url: `./resources/bitmapFonts/${folder}/${files[char]}.png`,
-    }));
-    if (spaceName) {
-        entries.push({
-            name: glyphMap[' '],
-            url: `./resources/bitmapFonts/${folder}/${spaceName}.png`,
-        });
-    }
-    return entries;
-}
+export const GREEN_FONT_GLYPHS = buildGlyphMap(greenFontFiles);
+export const WHITE_FONT_GLYPHS = buildGlyphMap(commonFontFiles, 'space');
+export const BLACK_FONT_GLYPHS = buildGlyphMap(commonFontFiles, 'Space');
 
-export const GREEN_FONT_GLYPHS = buildGlyphMap('font_green_', greenFontFiles);
-export const WHITE_FONT_GLYPHS = buildGlyphMap('font_white_', commonFontFiles, 'space');
-export const BLACK_FONT_GLYPHS = buildGlyphMap('font_black_', commonFontFiles, 'Space');
-
-const greenFontImages = buildFontEntries(GREEN_FONT_GLYPHS, greenFontFiles, 'green');
-const whiteFontImages = buildFontEntries(WHITE_FONT_GLYPHS, commonFontFiles, 'white', 'space');
-const blackFontImages = buildFontEntries(BLACK_FONT_GLYPHS, commonFontFiles, 'black', 'Space');
+const fontImages = [
+    { name: 'font_green', url: './resources/bitmapFonts/green.json' },
+    { name: 'font_white', url: './resources/bitmapFonts/white.json' },
+    { name: 'font_black', url: './resources/bitmapFonts/black.json' },
+];
 
 const MONSTER_NAMES = [
     'spider',
@@ -191,9 +178,7 @@ export const images = [
     { name: 'grabbers', url: './resources/images/blocks/grabbers.json' },
     { name: 'trophy', url: './resources/images/blocks/trophy.json' },
     { name: 'water', url: './resources/images/blocks/water.json' },
-    ...greenFontImages,
-    ...whiteFontImages,
-    ...blackFontImages,
+    ...fontImages,
 ];
 
 export const Resources = {};
