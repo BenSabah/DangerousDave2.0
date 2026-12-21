@@ -187,25 +187,16 @@ export default class ControlPanelScreen extends OptionDialog {
         }
         const pending = { ...this.pending };
 
-        if (pending.clearData) {
+        if (pending.clearData || pending.resetGame) {
+            this.applyDebugPreview(false);
             if (this.model) {
-                this.model.resetProgress();
-                this.model.setColorScheme(DEFAULT_SETTINGS.colorScheme);
-                if (this.model.isSoundEnabled() !== DEFAULT_SETTINGS.soundEnabled) {
-                    this.model.setSoundEnabled(DEFAULT_SETTINGS.soundEnabled);
-                }
-                this.applyDebugPreview(false);
+                this.model.resetAll();
+            } else {
+                GameStorage.clearAllData();
             }
-            GameStorage.clearAllData();
             this.hideOverlay();
             if (this.levelManager) {
-                if (this.levelManager.mainScreen && typeof this.levelManager.showMainScreen === 'function') {
-                    this.levelManager.showMainScreen();
-                } else {
-                    Promise.resolve(this.levelManager.loadLevel(1)).catch(err => {
-                        console.error('Failed to reload level after clearing data:', err);
-                    });
-                }
+                this.levelManager.showMainScreen();
             }
             return;
         }
@@ -217,20 +208,6 @@ export default class ControlPanelScreen extends OptionDialog {
             this.model.setSoundEnabled(pending.soundEnabled);
         }
         this.applyDebugPreview(pending.debugMode);
-
-        if (pending.resetGame) {
-            if (this.model) {
-                this.model.resetProgress();
-                this.applyDebugPreview(pending.debugMode);
-            }
-            this.hideOverlay();
-            if (this.levelManager && (!this.levelManager.mainScreen || this.model.getCurrentLevel())) {
-                Promise.resolve(this.levelManager.loadLevel(1)).catch(err => {
-                    console.error('Failed to reset game to level 1:', err);
-                });
-            }
-            return;
-        }
 
         this.model.persist();
         this.hideOverlay();

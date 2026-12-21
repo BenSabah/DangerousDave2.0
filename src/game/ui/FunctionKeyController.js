@@ -250,9 +250,9 @@ export default class FunctionKeyController {
 
     triggerRestart() {
         this.closeModal();
-        this.model.resetProgress();
+        const restartLevel = this.model.reloadFromCookie();
         if (this.levelManager) {
-            this.levelManager.loadLevel(1).catch(err => console.error('Restart failed:', err));
+            this.levelManager.loadLevel(restartLevel).catch(err => console.error('Restart failed:', err));
         }
     }
 
