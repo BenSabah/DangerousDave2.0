@@ -137,7 +137,7 @@ const resources = {
             },
         },
         fire: { spritesheet: { animations: { fire: [tex] } } },
-        grabbers: { spritesheet: { animations: { grabbers: [tex] } } },
+        weirdweeds: { spritesheet: { animations: { weirdweeds: [tex] } } },
         water: { spritesheet: { animations: { water: [tex] } } },
         diamond_blue: { texture: tex },
         wall_redbrick: { texture: tex },
@@ -146,7 +146,7 @@ const resources = {
 
 // 1. Verify harmful flags
 assert.strictEqual(BLOCKS.FIRE.harmful, true, 'fire should be harmful');
-assert.strictEqual(BLOCKS.GRABBERS.harmful, true, 'grabbers should be harmful');
+assert.strictEqual(BLOCKS.WEIRDWEEDS.harmful, true, 'weirdweeds should be harmful');
 assert.strictEqual(BLOCKS.WATER.harmful, true, 'water should be harmful');
 assert.ok(!BLOCKS.REDBRICK.harmful, 'wall should not be harmful');
 assert.ok(!BLOCKS.DIAMOND_BLUE.harmful, 'diamond should not be harmful');
@@ -159,9 +159,9 @@ class HazardTestLevel extends BaseLevel {
         return { x: 0, y: 1, width: 20, height: 10 };
     }
     getLevelMap() {
-        const { BLANK, REDBRICK, DIAMOND_BLUE, FIRE, GRABBERS, WATER } = BLOCKS;
+        const { BLANK, REDBRICK, DIAMOND_BLUE, FIRE, WEIRDWEEDS, WATER } = BLOCKS;
         return [
-            [BLANK, BLANK, DIAMOND_BLUE, BLANK, FIRE, BLANK, BLANK, BLANK, GRABBERS, BLANK, BLANK, BLANK, WATER, BLANK],
+            [BLANK, BLANK, DIAMOND_BLUE, BLANK, FIRE, BLANK, BLANK, BLANK, WEIRDWEEDS, BLANK, BLANK, BLANK, WATER, BLANK],
             [
                 REDBRICK,
                 REDBRICK,
@@ -206,7 +206,7 @@ async function runTests() {
     };
 
     const level = await lm.loadLevel(2);
-    assert.strictEqual(level.harmfulBlocks.length, 3, 'Should track fire, grabbers, water as harmful');
+    assert.strictEqual(level.harmfulBlocks.length, 3, 'Should track fire, weirdweeds, water as harmful');
 
     const dave = model.getDave();
     // Collect diamond first (score becomes 500 + 100 = 600 in memory, not in cookie)
@@ -222,7 +222,7 @@ async function runTests() {
     assert.strictEqual(
         level.getCollisionTypeAt(8 * 16 + 4, 16 + 4),
         1,
-        'GRABBERS should be collidable (1) in god mode'
+        'WEIRDWEEDS should be collidable (1) in god mode'
     );
     assert.strictEqual(level.getCollisionTypeAt(12 * 16 + 4, 16 + 4), 1, 'WATER should be collidable (1) in god mode');
 
@@ -273,7 +273,7 @@ async function runTests() {
     // Now die with 1 life remaining -> reduced to 0 -> goes to GameOverScreen!
     const respawnedDave = model.getDave();
     respawnedDave.waitingToStart = false;
-    respawnedDave.x = 8 * 16; // touch grabbers
+    respawnedDave.x = 8 * 16; // touch weirdweeds
     respawnedDave.y = 1 * 16;
     respawnedDave.update(1, { left: false, right: false, jumpPressed: false }, model.getCurrentLevel());
     assert.strictEqual(respawnedDave.isDying, true);

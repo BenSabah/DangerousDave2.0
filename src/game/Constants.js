@@ -81,9 +81,9 @@ export const BLOCKS = {
         animated: true,
         harmful: true,
     },
-    GRABBERS: {
+    WEIRDWEEDS: {
         id: 10,
-        blockName: 'grabbers',
+        blockName: 'weirdweeds',
         animated: true,
         harmful: true,
     },
