@@ -1,47 +1,103 @@
-{"frames": {
-
-"grabbers_0.png":
 {
-	"frame": {"x":1,"y":1,"w":16,"h":16},
-	"rotated": false,
-	"trimmed": false,
-	"spriteSourceSize": {"x":0,"y":0,"w":16,"h":16},
-	"sourceSize": {"w":16,"h":16}
-},
-"grabbers_1.png":
-{
-	"frame": {"x":19,"y":1,"w":16,"h":16},
-	"rotated": false,
-	"trimmed": false,
-	"spriteSourceSize": {"x":0,"y":0,"w":16,"h":16},
-	"sourceSize": {"w":16,"h":16}
-},
-"grabbers_2.png":
-{
-	"frame": {"x":37,"y":1,"w":16,"h":16},
-	"rotated": false,
-	"trimmed": false,
-	"spriteSourceSize": {"x":0,"y":0,"w":16,"h":16},
-	"sourceSize": {"w":16,"h":16}
-},
-"grabbers_3.png":
-{
-	"frame": {"x":55,"y":1,"w":16,"h":16},
-	"rotated": false,
-	"trimmed": false,
-	"spriteSourceSize": {"x":0,"y":0,"w":16,"h":16},
-	"sourceSize": {"w":16,"h":16}
-}},
-"animations": {
-	"grabbers": ["grabbers_0.png","grabbers_1.png","grabbers_2.png","grabbers_3.png"]
-},
-"meta": {
-	"app": "https://www.codeandweb.com/texturepacker",
-	"version": "1.0",
-	"image": "grabbers.png",
-	"format": "RGBA8888",
-	"size": {"w":72,"h":18},
-	"scale": "1",
-	"smartupdate": "$TexturePacker:SmartUpdate:b444493971eb8ad48a99b90731af8240:8d16af329d612988429cb5b791fc44e1:b709ba7a844f0d0011981ee40e6bc62e$"
-}
+  "frames": {
+    "grabbers_0.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      }
+    },
+    "grabbers_1.png": {
+      "frame": {
+        "x": 19,
+        "y": 1,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      }
+    },
+    "grabbers_2.png": {
+      "frame": {
+        "x": 37,
+        "y": 1,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      }
+    },
+    "grabbers_3.png": {
+      "frame": {
+        "x": 55,
+        "y": 1,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      }
+    }
+  },
+  "animations": {
+    "grabbers": [
+      "grabbers_0.png",
+      "grabbers_1.png",
+      "grabbers_2.png",
+      "grabbers_3.png"
+    ]
+  },
+  "meta": {
+    "version": "1.0",
+    "image": "grabbers.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 72,
+      "h": 18
+    },
+    "scale": "1",
+    "smartupdate": "$TexturePacker:SmartUpdate:b444493971eb8ad48a99b90731af8240:8d16af329d612988429cb5b791fc44e1:b709ba7a844f0d0011981ee40e6bc62e$"
+  }
 }

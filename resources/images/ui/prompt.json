@@ -1,39 +1,82 @@
-{"frames": {
-
-"prompt_0.png":
 {
-	"frame": {"x":0,"y":0,"w":8,"h":8},
-	"rotated": false,
-	"trimmed": false,
-	"spriteSourceSize": {"x":0,"y":0,"w":8,"h":8},
-	"sourceSize": {"w":8,"h":8}
-},
-"prompt_1.png":
-{
-	"frame": {"x":8,"y":0,"w":8,"h":8},
-	"rotated": false,
-	"trimmed": false,
-	"spriteSourceSize": {"x":0,"y":0,"w":8,"h":8},
-	"sourceSize": {"w":8,"h":8}
-},
-"prompt_2.png":
-{
-	"frame": {"x":16,"y":0,"w":8,"h":8},
-	"rotated": false,
-	"trimmed": false,
-	"spriteSourceSize": {"x":0,"y":0,"w":8,"h":8},
-	"sourceSize": {"w":8,"h":8}
-}},
-"animations": {
-	"prompt": ["prompt_0.png","prompt_1.png","prompt_2.png"]
-},
-"meta": {
-	"app": "https://www.codeandweb.com/texturepacker",
-	"version": "1.0",
-	"image": "prompt.png",
-	"format": "RGBA8888",
-	"size": {"w":24,"h":8},
-	"scale": "1",
-	"smartupdate": "$TexturePacker:SmartUpdate:0156815c3f900a86bec03405e98c376c:3834901d272e93c8a049a11d42285c19:2fb4d6746b04cafb843a7980571a009f$"
-}
+  "frames": {
+    "prompt_0.png": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 8
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 8
+      },
+      "sourceSize": {
+        "w": 8,
+        "h": 8
+      }
+    },
+    "prompt_1.png": {
+      "frame": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 8
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 8
+      },
+      "sourceSize": {
+        "w": 8,
+        "h": 8
+      }
+    },
+    "prompt_2.png": {
+      "frame": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 8
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 8
+      },
+      "sourceSize": {
+        "w": 8,
+        "h": 8
+      }
+    }
+  },
+  "animations": {
+    "prompt": [
+      "prompt_0.png",
+      "prompt_1.png",
+      "prompt_2.png"
+    ]
+  },
+  "meta": {
+    "version": "1.0",
+    "image": "prompt.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 24,
+      "h": 8
+    },
+    "scale": "1",
+    "smartupdate": "$TexturePacker:SmartUpdate:0156815c3f900a86bec03405e98c376c:3834901d272e93c8a049a11d42285c19:2fb4d6746b04cafb843a7980571a009f$"
+  }
 }
