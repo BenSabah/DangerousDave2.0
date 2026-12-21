@@ -314,6 +314,9 @@ export default class DaveSprite extends PIXI.Container {
             const died = this.stepDavboyTick(dir, level, allowWarpTopExit, sound);
             if (died || this.isDying) return;
             if (checkInteractions()) return;
+            if (level && typeof level.isCameraPanning === 'function' && level.isCameraPanning()) {
+                break;
+            }
         }
 
         this.applyPose();

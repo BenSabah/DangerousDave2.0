@@ -6,9 +6,9 @@ export const DIALOG_CELL_SIZE = 8;
 /**
  * Renders the standard white retro dialog panel with 8x8 beveled border sprites.
  */
-export function renderDialogBox(container, resources, innerCols, innerRows) {
+export function renderDialogBox(container, resources, innerCols, innerRows, customRow0 = null) {
     const col0 = 19 - Math.floor(innerCols / 2);
-    const row0 = 11 - Math.floor(innerRows / 2);
+    const row0 = customRow0 !== null ? customRow0 : 11 - Math.floor(innerRows / 2);
     const col1 = col0 + innerCols + 2;
     const row1 = row0 + innerRows + 2;
 
@@ -74,4 +74,43 @@ export function renderBitmapLines(container, resources, x, y, lines, lineHeight 
         label.position.set(x, y + i * lineHeight);
         container.addChild(label);
     }
+}
+
+/**
+ * Renders a centered prompt dialog with optional blinking block cursor.
+ */
+export function renderPromptDialog(
+    container,
+    resources,
+    cols,
+    promptText,
+    textOffsetX = DIALOG_CELL_SIZE,
+    customRow0 = null,
+    includeCursor = true
+) {
+    const box = renderDialogBox(container, resources, cols, 2, customRow0);
+    const textX = box.textX + textOffsetX;
+    const textY = box.textY + Math.floor((box.innerH - DIALOG_CELL_SIZE) / 2);
+    renderBitmapLines(container, resources, textX, textY, [promptText]);
+
+    if (includeCursor) {
+        const images = resources && resources.images ? resources.images : {};
+        const promptSheet = images.prompt && images.prompt.spritesheet;
+        const promptFrames =
+            promptSheet &&
+            promptSheet.animations &&
+            promptSheet.animations.prompt &&
+            promptSheet.animations.prompt.length
+                ? promptSheet.animations.prompt
+                : null;
+        if (promptFrames) {
+            const cursor = new PIXI.AnimatedSprite(promptFrames);
+            cursor.animationSpeed = 0.15;
+            cursor.play();
+            cursor.position.set(textX + (promptText.length + 1) * DIALOG_CELL_SIZE, textY);
+            container.addChild(cursor);
+        }
+    }
+
+    return box;
 }

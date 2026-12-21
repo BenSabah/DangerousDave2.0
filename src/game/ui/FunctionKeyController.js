@@ -1,6 +1,6 @@
 import * as PIXI from 'pixi.js';
 import Utils from '../../Utils';
-import { DIALOG_CELL_SIZE, renderDialogBox, renderBitmapLines } from './dialogBox';
+import { DIALOG_CELL_SIZE, renderDialogBox, renderBitmapLines, renderPromptDialog } from './dialogBox';
 
 const HELP_PAGES = [
     {
@@ -210,29 +210,9 @@ export default class FunctionKeyController {
         }
     }
 
-    renderPromptDialog(cols, promptText, textOffsetX = DIALOG_CELL_SIZE, modalName = 'prompt_screen') {
+    renderPrompt(cols, promptText, textOffsetX = DIALOG_CELL_SIZE, modalName = 'prompt_screen') {
         this.overlay.name = modalName;
-        const box = renderDialogBox(this.overlay, this.resources, cols, 2);
-        const textX = box.textX + textOffsetX;
-        const textY = box.textY + Math.floor((box.innerH - DIALOG_CELL_SIZE) / 2);
-        renderBitmapLines(this.overlay, this.resources, textX, textY, [promptText]);
-
-        const images = this.resources && this.resources.images ? this.resources.images : {};
-        const promptSheet = images.prompt && images.prompt.spritesheet;
-        const promptFrames =
-            promptSheet &&
-            promptSheet.animations &&
-            promptSheet.animations.prompt &&
-            promptSheet.animations.prompt.length
-                ? promptSheet.animations.prompt
-                : null;
-        if (promptFrames) {
-            const cursor = new PIXI.AnimatedSprite(promptFrames);
-            cursor.animationSpeed = 0.15;
-            cursor.play();
-            cursor.position.set(textX + (promptText.length + 1) * DIALOG_CELL_SIZE, textY);
-            this.overlay.addChild(cursor);
-        }
+        renderPromptDialog(this.overlay, this.resources, cols, promptText, textOffsetX);
     }
 
     renderModal() {
@@ -260,11 +240,11 @@ export default class FunctionKeyController {
                 DIALOG_CELL_SIZE
             );
         } else if (this.activeModal === 'restart') {
-            this.renderPromptDialog(26, 'RESTART GAME? (Y OR N):', DIALOG_CELL_SIZE, 'restart_screen');
+            this.renderPrompt(26, 'RESTART GAME? (Y OR N):', DIALOG_CELL_SIZE, 'restart_screen');
         } else if (this.activeModal === 'pause_screen') {
-            this.renderPromptDialog(26, 'PRESS F9 TO END PAUSE:', DIALOG_CELL_SIZE, 'pause_screen');
+            this.renderPrompt(26, 'PRESS F9 TO END PAUSE:', DIALOG_CELL_SIZE, 'pause_screen');
         } else if (this.activeModal === 'quit') {
-            this.renderPromptDialog(18, 'QUIT? (Y OR N):', DIALOG_CELL_SIZE, 'quit_screen');
+            this.renderPrompt(18, 'QUIT? (Y OR N):', DIALOG_CELL_SIZE, 'quit_screen');
         }
     }
 
@@ -284,7 +264,7 @@ export default class FunctionKeyController {
         const cheated = Boolean(this.model && this.model.hasCheated());
         if (this.levelManager && this.model.getCurrentLevel()) {
             this.model.resetProgress();
-            this.levelManager.showMainScreen({ gameOver: true, score, level, cheated });
+            this.levelManager.showGameOverScreen({ gameOver: true, score, level, cheated });
         }
     }
 

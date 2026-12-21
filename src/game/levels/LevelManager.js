@@ -1,5 +1,6 @@
 import { LEVELS } from '../Constants';
 import GameStorage from '../GameStorage';
+import GameOverScreen from '../GameOverScreen';
 import MainScreen from '../MainScreen';
 import LastScreen from '../LastScreen';
 import WarpScreen from '../WarpScreen';
@@ -12,6 +13,7 @@ export default class LevelManager {
         this.mainScreen = null;
         this.warpScreen = null;
         this.lastScreen = null;
+        this.gameOverScreen = null;
         if (this.model) {
             this.model.setLevelManager(this);
         }
@@ -114,10 +116,17 @@ export default class LevelManager {
             }
             this.lastScreen = null;
         }
+        if (this.gameOverScreen) {
+            this.appContainer.removeChild(this.gameOverScreen);
+            if (typeof this.gameOverScreen.destroy === 'function') {
+                this.gameOverScreen.destroy({ children: true });
+            }
+            this.gameOverScreen = null;
+        }
     }
 
     getActiveOverlayScreen() {
-        return this.warpScreen || this.lastScreen || this.mainScreen || null;
+        return this.gameOverScreen || this.warpScreen || this.lastScreen || this.mainScreen || null;
     }
 
     clearCurrentLevel() {
@@ -167,13 +176,38 @@ export default class LevelManager {
 
         this.lastScreen = new LastScreen(this.resources, this.model, () => {
             this.model.resetProgress();
-            this.showMainScreen({ completed: true, score: finalScore, level: 10, cheated });
+            this.showGameOverScreen({ completed: true, score: finalScore, level: 10, cheated });
         });
         this.appContainer.addChild(this.lastScreen);
         if (typeof document !== 'undefined') {
             document.title = 'Dangerous Dave - Congratulations!';
         }
         return this.lastScreen;
+    }
+
+    showGameOverScreen(options = {}) {
+        if (this.model) {
+            this.model.setWarpSpawn(null);
+        }
+        this.clearCurrentLevel();
+        this.clearScreens();
+
+        this.gameOverScreen = new GameOverScreen(
+            this.resources,
+            this.model,
+            options,
+            () => {
+                this.loadLevel(1).catch(err => {
+                    console.error('Failed to restart game:', err);
+                });
+            },
+            () => this.showMainScreen()
+        );
+        this.appContainer.addChild(this.gameOverScreen);
+        if (typeof document !== 'undefined') {
+            document.title = options.completed ? 'Dangerous Dave - High Scores' : 'Dangerous Dave - Game Over';
+        }
+        return this.gameOverScreen;
     }
 
     showMainScreen(options = {}) {

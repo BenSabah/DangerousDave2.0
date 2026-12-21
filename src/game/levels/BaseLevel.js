@@ -13,6 +13,7 @@ import Explosion from '../entities/Explosion';
 const CAMERA_SCROLL_LEFT_X = 32;
 const CAMERA_SCROLL_RIGHT_X = 280;
 const CAMERA_SCROLL_STEP_COLS = 15;
+const CAMERA_PAN_STEP_FRAMES = 2;
 
 export default class BaseLevel extends PIXI.Container {
     constructor(resources, model, levelManager = null, options = {}) {
@@ -36,6 +37,8 @@ export default class BaseLevel extends PIXI.Container {
         this.warped = false;
         this.scrollCol = 0;
         this.maxScrollCol = 0;
+        this.panTargetCol = null;
+        this.panStepTimer = 0;
         this.gameBounds = { left: 0, top: 0, right: 0, bottom: 0 };
         this.tileGrid = [];
         this.gridOriginX = 0;
@@ -355,7 +358,7 @@ export default class BaseLevel extends PIXI.Container {
         if (remainingLives <= 0) {
             this.model.resetProgress();
             if (this.levelManager) {
-                this.levelManager.showMainScreen({
+                this.levelManager.showGameOverScreen({
                     gameOver: true,
                     score: finalScore,
                     level: finalLevel,
@@ -438,14 +441,47 @@ export default class BaseLevel extends PIXI.Container {
         this.worldContainer.x = -this.scrollCol * blockSize;
     }
 
+    isCameraPanning() {
+        return this.panTargetCol !== null && this.panTargetCol !== this.scrollCol;
+    }
+
+    startCameraPan(targetCol) {
+        const clamped = Math.max(0, Math.min(this.maxScrollCol, Math.floor(targetCol)));
+        if (clamped === this.scrollCol) {
+            this.panTargetCol = null;
+            this.panStepTimer = 0;
+            return false;
+        }
+        this.panTargetCol = clamped;
+        this.panStepTimer = 0;
+        return true;
+    }
+
+    stepCameraPan(dt) {
+        if (!this.isCameraPanning()) return false;
+        this.panStepTimer += dt;
+        while (this.panStepTimer >= CAMERA_PAN_STEP_FRAMES && this.isCameraPanning()) {
+            this.panStepTimer -= CAMERA_PAN_STEP_FRAMES;
+            const step = this.panTargetCol > this.scrollCol ? 1 : -1;
+            this.setScrollCol(this.scrollCol + step);
+        }
+        if (this.scrollCol === this.panTargetCol) {
+            this.panTargetCol = null;
+            this.panStepTimer = 0;
+        }
+        return true;
+    }
+
     updateCamera(dave) {
-        if (!dave || this.maxScrollCol <= 0) return;
+        if (!dave || this.maxScrollCol <= 0 || this.isCameraPanning()) return false;
         const screenX = dave.x + this.worldContainer.x;
         if (screenX > CAMERA_SCROLL_RIGHT_X && this.scrollCol < this.maxScrollCol) {
-            this.setScrollCol(this.scrollCol + Math.min(CAMERA_SCROLL_STEP_COLS, this.maxScrollCol - this.scrollCol));
-        } else if (screenX < CAMERA_SCROLL_LEFT_X && this.scrollCol > 0) {
-            this.setScrollCol(this.scrollCol - Math.min(CAMERA_SCROLL_STEP_COLS, this.scrollCol));
+            return this.startCameraPan(this.scrollCol + CAMERA_SCROLL_STEP_COLS);
         }
+        if (screenX < CAMERA_SCROLL_LEFT_X && this.scrollCol > 0) {
+            return this.startCameraPan(this.scrollCol - CAMERA_SCROLL_STEP_COLS);
+        }
+        return false;
     }
 
     checkWarpZone(dave) {
@@ -477,6 +513,11 @@ export default class BaseLevel extends PIXI.Container {
         this.sound = sound;
         const dt = Math.min(Math.max(delta, 0), 2);
         if (dt === 0) return;
+
+        if (this.isCameraPanning()) {
+            this.stepCameraPan(dt);
+            return;
+        }
 
         for (let i = this.explosions.length - 1; i >= 0; i--) {
             const ex = this.explosions[i];
