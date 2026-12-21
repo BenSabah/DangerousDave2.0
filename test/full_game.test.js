@@ -448,12 +448,9 @@ async function runTests() {
     assert.strictEqual(levelManager.gameOverScreen.enteredName, 'BENSABAH');
     assert.strictEqual(levelManager.gameOverScreen.started, false, 'Typing must not start game prematurely');
     dispatchMain('Enter', 'Enter');
-    assert.strictEqual(levelManager.gameOverScreen.enteringHighScore, false);
-    assert.strictEqual(levelManager.gameOverScreen.started, false, 'Confirming name should open Restart prompt, not immediately restart');
-    assert.strictEqual(levelManager.gameOverScreen.restartPromptContainer.visible, true, 'RESTART GAME? (Y OR N): dialog should show after high score entry');
     assert(GameStorage.loadHighScores().some(s => s.score === 12345 && s.name === 'BENSABAH'), 'High score should save up to 8-letter player name');
-    dispatchMain('KeyN', 'n');
-    assert.strictEqual(levelManager.mainScreen.name, 'main_screen', 'Pressing N on Restart prompt should return to Title Screen');
+    assert.strictEqual(levelManager.gameOverScreen, null, 'GameOverScreen should close after completing game and submitting name');
+    assert.strictEqual(levelManager.mainScreen.name, 'main_screen', 'Submitting name after finishing game must return directly to Title Screen');
     assert.notStrictEqual(levelManager.mainScreen.interactive, true, 'MainScreen should not be mouse-clickable');
     assert.strictEqual(
         (levelManager.mainScreen._events && levelManager.mainScreen._events.pointertap && levelManager.mainScreen._events.pointertap.length) || 0,
@@ -535,22 +532,23 @@ async function runTests() {
     levelManager.lastScreen.handleContinue();
     assert.strictEqual(levelManager.gameOverScreen.enteringHighScore, true);
     dispatch('KeyA', 'a');
-    dispatch('Enter', 'Enter');
-    const hsList = GameStorage.loadHighScores();
-    const jonIdx = hsList.findIndex(s => s.name === 'JON' && !s.cheated);
-    const aIdx = hsList.findIndex(s => s.name === 'A' && s.score === 55555 && s.cheated);
-    assert(jonIdx !== -1 && aIdx !== -1, 'Clean and cheated entries must both be saved without -CHEATED suffix');
-    assert(jonIdx < aIdx, `Cheater (${aIdx}) must be placed below actual player (${jonIdx}) on equal score`);
     assert(
         levelManager.gameOverScreen.statusContainer.children.some(c => c && c.currentText === 'SCORE   NAME       LEVEL   CHEATED'),
         'High Scores table must include CHEATED column header'
     );
     const cheatedRowNode = levelManager.gameOverScreen.statusContainer.children.find(
-        c => c && c.currentText && c.currentText.includes('   A   ') && c.currentText.trimEnd().endsWith('X')
+        c => c && c.currentText && c.currentText.includes('   A_') && c.currentText.trimEnd().endsWith('X')
     );
     assert(cheatedRowNode, 'Cheated high score row must mark X under CHEATED column without suffix');
     const markIdx = cheatedRowNode.currentText.lastIndexOf('X');
     assert.strictEqual(cheatedRowNode.children[markIdx].tint, 0xff5555, 'CHEATED X mark sprite must be tinted red');
+    dispatch('Enter', 'Enter');
+    assert.strictEqual(levelManager.mainScreen.name, 'main_screen', 'Submitting completed game high score should return to MainScreen');
+    const hsList = GameStorage.loadHighScores();
+    const jonIdx = hsList.findIndex(s => s.name === 'JON' && !s.cheated);
+    const aIdx = hsList.findIndex(s => s.name === 'A' && s.score === 55555 && s.cheated);
+    assert(jonIdx !== -1 && aIdx !== -1, 'Clean and cheated entries must both be saved without -CHEATED suffix');
+    assert(jonIdx < aIdx, `Cheater (${aIdx}) must be placed below actual player (${jonIdx}) on equal score`);
     await levelManager.loadLevel(1);
 
     dispatch('F9');

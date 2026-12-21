@@ -233,6 +233,10 @@ export default class GameOverScreen extends PIXI.Container {
         const entryLevel = typeof this.options.level === 'number' ? this.options.level : 1;
         GameStorage.recordHighScore(this.options.score, entryLevel, baseName, Boolean(this.options.cheated));
         this.enteringHighScore = false;
+        if (this.options.completed) {
+            this.finish(this.onReturnToTitle);
+            return;
+        }
         this.renderStatusAndHighScores(appConfig.APP_WIDTH);
         this.renderRestartPrompt();
     }
@@ -337,7 +341,11 @@ export default class GameOverScreen extends PIXI.Container {
                 this.model.resetProgress();
             }
             this.finish(this.onRestart);
-        } else if (code === 'KeyN' || code === 'Escape') {
+        } else if (
+            code === 'KeyN' ||
+            code === 'Escape' ||
+            (this.options.completed && (code === 'Enter' || code === 'NumpadEnter' || code === 'Space'))
+        ) {
             if (typeof event.preventDefault === 'function') event.preventDefault();
             this.finish(this.onReturnToTitle);
         }
