@@ -6,6 +6,7 @@ const MOBILE_UA_RE = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera M
 const DEADZONE_RATIO = 0.18;
 const AXIS_THRESHOLD = 0.38;
 const DOMINANT_RATIO = 1.35;
+const EMPTY_DIRS = Object.freeze([]);
 
 /**
  * Returns true when running on a mobile or coarse-pointer-only touch device.
@@ -85,6 +86,10 @@ export default class MobileControls {
         this.stage = stage;
         this.stageWidth = stageWidth;
         this.stageHeight = stageHeight;
+        this.virtualWidth = 1280;
+        this.virtualHeight = 800;
+        this.uiScaleX = stageWidth / this.virtualWidth;
+        this.uiScaleY = stageHeight / this.virtualHeight;
         this.win = options.win !== undefined ? options.win : typeof window !== 'undefined' ? window : null;
         this.doc = options.doc !== undefined ? options.doc : typeof document !== 'undefined' ? document : null;
         this.nav = options.nav !== undefined ? options.nav : typeof navigator !== 'undefined' ? navigator : null;
@@ -94,7 +99,7 @@ export default class MobileControls {
         this.enabled = false;
         this.destroyed = false;
 
-        this.joystickCenter = { x: 144, y: stageHeight - 134 };
+        this.joystickCenter = { x: 144, y: this.virtualHeight - 134 };
         this.joystickMaxRadius = 56;
         this.joystickPointerId = null;
         this.joystickState = { left: false, right: false, up: false, down: false };
@@ -121,6 +126,18 @@ export default class MobileControls {
         this.ctrlButton = null;
         this.cachedCanvas = null;
         this.cachedCanvasRect = null;
+        this.brightArrowTex = null;
+        this.brightArrowSource = null;
+        this._inputStateOut = {
+            left: false,
+            right: false,
+            up: false,
+            down: false,
+            jumpPressed: false,
+            shootJustPressed: false,
+            jetpackJustPressed: false,
+            screenTapped: false,
+        };
 
         this.updateVisibility();
         this.bindGlobalEvents();
@@ -161,12 +178,13 @@ export default class MobileControls {
         const layer = new PIXI.Container();
         layer.name = 'mobile_controls_layer';
         layer.zIndex = 1000;
+        layer.scale.set(this.uiScaleX, this.uiScaleY);
 
         this.buildJoystick(layer);
         this.altButton = this.buildActionButton(
             layer,
-            this.stageWidth - 252,
-            this.stageHeight - 102,
+            this.virtualWidth - 252,
+            this.virtualHeight - 102,
             'ALT',
             'JETPACK',
             0x55ffff,
@@ -175,8 +193,8 @@ export default class MobileControls {
         );
         this.ctrlButton = this.buildActionButton(
             layer,
-            this.stageWidth - 114,
-            this.stageHeight - 152,
+            this.virtualWidth - 114,
+            this.virtualHeight - 152,
             'CTRL',
             'SHOOT',
             0xff8844,
@@ -212,6 +230,13 @@ export default class MobileControls {
         this.ctrlButton = null;
         this.cachedCanvas = null;
         this.cachedCanvasRect = null;
+        if (this.brightArrowTex) {
+            if (typeof this.brightArrowTex.destroy === 'function') {
+                this.brightArrowTex.destroy(true);
+            }
+            this.brightArrowTex = null;
+            this.brightArrowSource = null;
+        }
     }
 
     buildJoystick(parent) {
@@ -234,8 +259,7 @@ export default class MobileControls {
         this.drawJoystickRing(ring, baseRadius, false);
         container.addChild(ring);
 
-        const hasBrightnessFilter = Boolean(PIXI.filters && typeof PIXI.filters.ColorMatrixFilter === 'function');
-        const arrowTex = this.getArrowTexture() || (PIXI.Texture ? PIXI.Texture.EMPTY : null);
+        const arrowTex = this.getBrightArrowTexture() || (PIXI.Texture ? PIXI.Texture.EMPTY : null);
         const dirSpecs = [
             ['up', 0, -64, -Math.PI / 2],
             ['down', 0, 64, Math.PI / 2],
@@ -249,14 +273,8 @@ export default class MobileControls {
             arrow.scale.set(1.5);
             arrow.rotation = rot;
             arrow.position.set(cx, cy);
-            arrow.alpha = 0.8;
+            arrow.alpha = 0.85;
             arrow.tint = 0xffffff;
-            if (hasBrightnessFilter) {
-                const filter = new PIXI.filters.ColorMatrixFilter();
-                filter.brightness(2.2, false);
-                arrow._brightFilter = filter;
-                arrow.filters = [filter];
-            }
             container.addChild(arrow);
             chevrons[dir] = arrow;
         }
@@ -406,8 +424,62 @@ export default class MobileControls {
         return images && images.arrow && images.arrow.texture ? images.arrow.texture : null;
     }
 
-    refreshLabels() {
+    getBrightArrowTexture() {
         const arrowTex = this.getArrowTexture();
+        if (!arrowTex) return null;
+        if (this.brightArrowTex && this.brightArrowSource === arrowTex) {
+            return this.brightArrowTex;
+        }
+
+        const baseSource =
+            arrowTex.baseTexture && arrowTex.baseTexture.resource ? arrowTex.baseTexture.resource.source : null;
+        const frame = arrowTex.frame;
+        if (
+            this.doc &&
+            typeof this.doc.createElement === 'function' &&
+            baseSource &&
+            frame &&
+            frame.width > 0 &&
+            frame.height > 0 &&
+            PIXI.Texture &&
+            typeof PIXI.Texture.from === 'function'
+        ) {
+            const canvas = this.doc.createElement('canvas');
+            canvas.width = frame.width;
+            canvas.height = frame.height;
+            const ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
+            if (ctx) {
+                try {
+                    ctx.drawImage(baseSource, frame.x, frame.y, frame.width, frame.height, 0, 0, frame.width, frame.height);
+                    const img = ctx.getImageData(0, 0, frame.width, frame.height);
+                    const data = img.data;
+                    for (let i = 0; i < data.length; i += 4) {
+                        if (data[i + 3] === 0) continue;
+                        data[i] = Math.min(255, Math.round(data[i] * 2.2));
+                        data[i + 1] = Math.min(255, Math.round(data[i + 1] * 2.2));
+                        data[i + 2] = Math.min(255, Math.round(data[i + 2] * 2.2));
+                    }
+                    ctx.putImageData(img, 0, 0);
+                    const tex = PIXI.Texture.from(
+                        canvas,
+                        PIXI.SCALE_MODES ? { scaleMode: PIXI.SCALE_MODES.NEAREST } : undefined
+                    );
+                    if (this.brightArrowTex && typeof this.brightArrowTex.destroy === 'function') {
+                        this.brightArrowTex.destroy(true);
+                    }
+                    this.brightArrowTex = tex;
+                    this.brightArrowSource = arrowTex;
+                    return tex;
+                } catch {
+                    // Fallback to uncached texture when canvas pixel readback is blocked
+                }
+            }
+        }
+        return arrowTex;
+    }
+
+    refreshLabels() {
+        const arrowTex = this.getBrightArrowTexture();
         if (arrowTex) {
             for (const dir of ['up', 'down', 'left', 'right']) {
                 const arrow = this.dirChevrons[dir];
@@ -460,8 +532,8 @@ export default class MobileControls {
         }
         const rect = this.cachedCanvasRect;
         if (!rect || rect.width <= 0 || rect.height <= 0) return false;
-        const sx = ((clientX - rect.left) / rect.width) * this.stageWidth;
-        const sy = ((clientY - rect.top) / rect.height) * this.stageHeight;
+        const sx = ((clientX - rect.left) / rect.width) * this.virtualWidth;
+        const sy = ((clientY - rect.top) / rect.height) * this.virtualHeight;
         const inCircle = (obj, r) => Boolean(obj && Math.hypot(sx - obj.x, sy - obj.y) <= r);
         return inCircle(this.joystickContainer, 112) || inCircle(this.altButton, 68) || inCircle(this.ctrlButton, 68);
     }
@@ -502,8 +574,10 @@ export default class MobileControls {
 
     updateJoystickFromEvent(event) {
         const pt = event && event.data && event.data.global ? event.data.global : event;
-        const dx = (pt ? pt.x : this.joystickCenter.x) - this.joystickCenter.x;
-        const dy = (pt ? pt.y : this.joystickCenter.y) - this.joystickCenter.y;
+        const vx = pt ? pt.x / this.uiScaleX : this.joystickCenter.x;
+        const vy = pt ? pt.y / this.uiScaleY : this.joystickCenter.y;
+        const dx = vx - this.joystickCenter.x;
+        const dy = vy - this.joystickCenter.y;
         const state = computeJoystickState(dx, dy, this.joystickMaxRadius);
         this.applyJoystickState(state);
     }
@@ -527,11 +601,8 @@ export default class MobileControls {
             const arrow = this.dirChevrons[dir];
             if (arrow) {
                 const active = Boolean(state[dir]);
-                arrow.alpha = active ? 1 : 0.8;
+                arrow.alpha = active ? 1 : 0.85;
                 arrow.tint = active ? 0x55ffff : 0xffffff;
-                if (arrow._brightFilter && typeof arrow._brightFilter.brightness === 'function') {
-                    arrow._brightFilter.brightness(active ? 2.5 : 2.2, false);
-                }
             }
         }
     }
@@ -616,40 +687,36 @@ export default class MobileControls {
 
     consumeDirectionPresses() {
         if (!this.enabled || this.directionQueue.length === 0) {
-            return [];
+            return EMPTY_DIRS;
         }
         return this.directionQueue.splice(0, this.directionQueue.length);
     }
 
     getInputState() {
+        const out = this._inputStateOut;
         if (!this.enabled) {
-            return {
-                left: false,
-                right: false,
-                up: false,
-                down: false,
-                jumpPressed: false,
-                shootJustPressed: false,
-                jetpackJustPressed: false,
-                screenTapped: false,
-            };
+            out.left = false;
+            out.right = false;
+            out.up = false;
+            out.down = false;
+            out.jumpPressed = false;
+            out.shootJustPressed = false;
+            out.jetpackJustPressed = false;
+            out.screenTapped = false;
+            return out;
         }
-        const shootJustPressed = this.shootPending;
-        const jetpackJustPressed = this.jetpackPending;
-        const screenTapped = this.screenTapPending;
+        out.left = this.joystickState.left;
+        out.right = this.joystickState.right;
+        out.up = this.joystickState.up;
+        out.down = this.joystickState.down;
+        out.jumpPressed = this.joystickState.up;
+        out.shootJustPressed = this.shootPending;
+        out.jetpackJustPressed = this.jetpackPending;
+        out.screenTapped = this.screenTapPending;
         this.shootPending = false;
         this.jetpackPending = false;
         this.screenTapPending = false;
-        return {
-            left: this.joystickState.left,
-            right: this.joystickState.right,
-            up: this.joystickState.up,
-            down: this.joystickState.down,
-            jumpPressed: this.joystickState.up,
-            shootJustPressed,
-            jetpackJustPressed,
-            screenTapped,
-        };
+        return out;
     }
 
     destroy() {

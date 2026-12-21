@@ -86,15 +86,6 @@ class FakeSprite extends FakeDisplayObject {
     }
 }
 
-class FakeColorMatrixFilter {
-    constructor() {
-        this.brightnessValue = 1;
-    }
-    brightness(v) {
-        this.brightnessValue = v;
-    }
-}
-
 class FakeCircle {
     constructor(x, y, radius) {
         this.x = x;
@@ -108,7 +99,6 @@ const pixiMock = {
     Graphics: FakeGraphics,
     Sprite: FakeSprite,
     Circle: FakeCircle,
-    filters: { ColorMatrixFilter: FakeColorMatrixFilter },
 };
 
 function loadEsModule(absPath) {
@@ -280,8 +270,8 @@ const { KONAMI_SEQUENCE } = loadEsModule(path.join(repoRoot, 'src/game/CheatScre
     assert.strictEqual(mc.dirChevrons.down.rotation, Math.PI / 2);
     assert.strictEqual(mc.dirChevrons.left.rotation, Math.PI);
     assert.strictEqual(mc.dirChevrons.right.rotation, 0);
-    assert.strictEqual(mc.dirChevrons.up.alpha, 0.8);
-    assert.strictEqual(mc.dirChevrons.up._brightFilter.brightnessValue, 2.2);
+    assert.strictEqual(mc.dirChevrons.up.alpha, 0.85);
+    assert.strictEqual(mc.dirChevrons.up.filters, undefined);
 
     // Drag joystick up-right + hold simultaneous CTRL & ALT
     const { x: jx, y: jy } = mc.joystickCenter;
@@ -378,6 +368,20 @@ const { KONAMI_SEQUENCE } = loadEsModule(path.join(repoRoot, 'src/game/CheatScre
     mc.destroy();
     assert.strictEqual(mobEnv.stage.children.length, 0);
     assert.strictEqual(mobEnv.body.classList.contains('is-mobile'), false);
+
+    // Verify SIZE_FACTOR=2 (640x400) scales virtual 1280x800 layer cleanly and maps pointer coordinates
+    const scaledEnv = createMockEnv(true);
+    const scaledCtrl = new MobileControls(scaledEnv.stage, 640, 400, scaledEnv);
+    assert.strictEqual(scaledCtrl.layer.scale.x, 0.5);
+    assert.strictEqual(scaledCtrl.layer.scale.y, 0.5);
+    const sjx = scaledCtrl.joystickCenter.x * 0.5;
+    const sjy = scaledCtrl.joystickCenter.y * 0.5;
+    scaledCtrl.joystickContainer.emit('pointerdown', { data: { pointerId: 10, global: { x: sjx, y: sjy } } });
+    scaledCtrl.joystickContainer.emit('pointermove', { data: { pointerId: 10, global: { x: sjx + 20, y: sjy - 20 } } });
+    const scaledInput = scaledCtrl.getInputState();
+    assert.strictEqual(scaledInput.right, true, 'Scaled joystick drag should trigger right');
+    assert.strictEqual(scaledInput.up, true, 'Scaled joystick drag should trigger up');
+    scaledCtrl.destroy();
 }
 
 console.log('ALL MOBILE CONTROLS VERIFICATION CHECKS PASSED!');

@@ -1,6 +1,6 @@
 {
     "APP_WIDTH": 320,
     "APP_HEIGHT": 200,
-    "SIZE_FACTOR": 4,
+    "SIZE_FACTOR": 2,
     "BACKGROUND_COLOR": "0x000000"
 }
