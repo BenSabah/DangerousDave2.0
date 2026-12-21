@@ -16,6 +16,7 @@
         body {
             width: 100%;
             height: 100%;
+            height: 100dvh;
             overflow: hidden;
             background-color: #07070a;
             color: #cfd6e6;
@@ -56,9 +57,11 @@
         .stage-shell {
             position: relative;
             z-index: 1;
+            width: 100%;
             display: flex;
             flex-direction: column;
             align-items: center;
+            justify-content: center;
             gap: 10px;
             user-select: none;
         }
@@ -123,6 +126,34 @@
         .controls-strip span b {
             color: #ffd166;
             font-weight: 700;
+        }
+
+        body.is-mobile .controls-strip {
+            display: none;
+        }
+
+        body.is-mobile .stage-shell {
+            width: auto;
+            max-width: 96vw;
+            max-height: 96dvh;
+            padding:
+                env(safe-area-inset-top)
+                env(safe-area-inset-right)
+                env(safe-area-inset-bottom)
+                env(safe-area-inset-left);
+        }
+
+        body.is-mobile .cabinet-bezel {
+            padding: 6px;
+            border-radius: 10px;
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        body.is-mobile canvas {
+            width: min(calc(92vw - 22px), calc((92dvh - 22px) * 1.6));
+            max-width: 100%;
+            height: auto;
         }
     </style>
 </head>

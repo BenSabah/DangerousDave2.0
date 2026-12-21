@@ -1,0 +1,581 @@
+import * as PIXI from 'pixi.js';
+
+const MOBILE_UA_RE = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i;
+const DEADZONE_RATIO = 0.18;
+const AXIS_THRESHOLD = 0.38;
+const DOMINANT_RATIO = 1.35;
+
+/**
+ * Returns true when running on a mobile or coarse-pointer-only touch device.
+ */
+export function isMobileDevice(
+    win = typeof window !== 'undefined' ? window : null,
+    nav = typeof navigator !== 'undefined' ? navigator : null
+) {
+    if (!win) return false;
+    if (nav && nav.userAgentData && nav.userAgentData.mobile === true) {
+        return true;
+    }
+    const ua = nav && typeof nav.userAgent === 'string' ? nav.userAgent : '';
+    if (MOBILE_UA_RE.test(ua)) {
+        return true;
+    }
+    const hasTouch = Boolean(nav && nav.maxTouchPoints > 0);
+    const matches = query => Boolean(win.matchMedia && win.matchMedia(query).matches);
+    const coarse = matches('(pointer: coarse)');
+    const noHover = matches('(hover: none)');
+    const anyFine = matches('(any-pointer: fine)');
+    return hasTouch && coarse && noHover && !anyFine;
+}
+
+/**
+ * Maps a raw stage pointer delta relative to joystick center into clamped visuals, 8-way flags,
+ * and a cardinal dominant direction for Konami/menu navigation.
+ */
+export function computeJoystickState(dx, dy, maxRadius = 56) {
+    const r = Math.max(1, maxRadius);
+    const dist = Math.hypot(dx, dy);
+    const scale = dist > r ? r / dist : 1;
+    const clampedX = dx * scale;
+    const clampedY = dy * scale;
+
+    if (dist < r * DEADZONE_RATIO) {
+        return {
+            clampedX: 0,
+            clampedY: 0,
+            left: false,
+            right: false,
+            up: false,
+            down: false,
+            dominantDirection: null,
+        };
+    }
+
+    const nx = clampedX / r;
+    const ny = clampedY / r;
+    const ax = Math.abs(nx);
+    const ay = Math.abs(ny);
+
+    let dominantDirection = null;
+    if (ax >= AXIS_THRESHOLD && ax >= ay * DOMINANT_RATIO) {
+        dominantDirection = nx < 0 ? 'ArrowLeft' : 'ArrowRight';
+    } else if (ay >= AXIS_THRESHOLD && ay >= ax * DOMINANT_RATIO) {
+        dominantDirection = ny < 0 ? 'ArrowUp' : 'ArrowDown';
+    }
+
+    return {
+        clampedX,
+        clampedY,
+        left: nx <= -AXIS_THRESHOLD,
+        right: nx >= AXIS_THRESHOLD,
+        up: ny <= -AXIS_THRESHOLD,
+        down: ny >= AXIS_THRESHOLD,
+        dominantDirection,
+    };
+}
+
+/**
+ * Native PixiJS touch-controls overlay layer (left joystick, right ALT & CTRL buttons)
+ * added directly to the Pixi stage when opened on mobile devices.
+ */
+export default class MobileControls {
+    constructor(stage, stageWidth = 1280, stageHeight = 800, options = {}) {
+        this.stage = stage;
+        this.stageWidth = stageWidth;
+        this.stageHeight = stageHeight;
+        this.win = options.win !== undefined ? options.win : typeof window !== 'undefined' ? window : null;
+        this.doc = options.doc !== undefined ? options.doc : typeof document !== 'undefined' ? document : null;
+        this.nav = options.nav !== undefined ? options.nav : typeof navigator !== 'undefined' ? navigator : null;
+        this.interaction = options.interaction || null;
+
+        this.enabled = false;
+        this.destroyed = false;
+
+        this.joystickCenter = { x: 144, y: stageHeight - 134 };
+        this.joystickMaxRadius = 56;
+        this.joystickPointerId = null;
+        this.joystickState = { left: false, right: false, up: false, down: false };
+        this.lastDominantDir = null;
+        this.directionQueue = [];
+
+        this.shootPending = false;
+        this.jetpackPending = false;
+        this.shootEnabled = true;
+        this.jetpackEnabled = true;
+        this.shootPointerId = null;
+        this.jetpackPointerId = null;
+
+        this.globalCleanups = [];
+        this.layerCleanups = [];
+
+        this.layer = null;
+        this.joystickContainer = null;
+        this.joystickRing = null;
+        this.joystickKnob = null;
+        this.dirChevrons = {};
+        this.altButton = null;
+        this.ctrlButton = null;
+
+        this.updateVisibility();
+        this.bindGlobalEvents();
+    }
+
+    addDomListener(target, type, handler, bucket) {
+        if (!target || typeof target.addEventListener !== 'function') return;
+        target.addEventListener(type, handler);
+        bucket.push(() => target.removeEventListener(type, handler));
+    }
+
+    addPixiListener(target, type, handler, bucket = this.layerCleanups) {
+        if (!target || typeof target.on !== 'function') return;
+        target.on(type, handler);
+        if (typeof target.off === 'function') {
+            bucket.push(() => target.off(type, handler));
+        }
+    }
+
+    bindGlobalEvents() {
+        const onViewportChange = () => this.updateVisibility();
+        const onBlur = () => this.reset();
+        this.addDomListener(this.win, 'resize', onViewportChange, this.globalCleanups);
+        this.addDomListener(this.win, 'orientationchange', onViewportChange, this.globalCleanups);
+        this.addDomListener(this.win, 'blur', onBlur, this.globalCleanups);
+    }
+
+    mountLayer() {
+        if (this.layer || !this.stage) return;
+
+        const layer = new PIXI.Container();
+        layer.name = 'mobile_controls_layer';
+        layer.zIndex = 1000;
+
+        this.buildJoystick(layer);
+        this.altButton = this.buildActionButton(
+            layer,
+            this.stageWidth - 252,
+            this.stageHeight - 102,
+            'ALT',
+            'JETPACK',
+            0x55ffff,
+            'jetpack',
+            this.jetpackEnabled
+        );
+        this.ctrlButton = this.buildActionButton(
+            layer,
+            this.stageWidth - 114,
+            this.stageHeight - 152,
+            'CTRL',
+            'SHOOT',
+            0xff8844,
+            'shoot',
+            this.shootEnabled
+        );
+
+        this.bindStageFallbackRelease();
+
+        this.layer = layer;
+        if (typeof this.stage.addChild === 'function') {
+            this.stage.addChild(layer);
+        }
+    }
+
+    unmountLayer() {
+        for (const off of this.layerCleanups) off();
+        this.layerCleanups.length = 0;
+        if (this.layer) {
+            if (this.layer.parent && typeof this.layer.parent.removeChild === 'function') {
+                this.layer.parent.removeChild(this.layer);
+            }
+            if (typeof this.layer.destroy === 'function') {
+                this.layer.destroy({ children: true });
+            }
+        }
+        this.layer = null;
+        this.joystickContainer = null;
+        this.joystickRing = null;
+        this.joystickKnob = null;
+        this.dirChevrons = {};
+        this.altButton = null;
+        this.ctrlButton = null;
+    }
+
+    buildJoystick(parent) {
+        const container = new PIXI.Container();
+        container.name = 'mobile_joystick';
+        container.position.set(this.joystickCenter.x, this.joystickCenter.y);
+        container.interactive = true;
+        if (typeof PIXI.Circle === 'function') {
+            container.hitArea = new PIXI.Circle(0, 0, 112);
+        }
+
+        const baseRadius = 86;
+        const baseBg = new PIXI.Graphics();
+        baseBg.beginFill(0x0c0e16, 0.56);
+        baseBg.drawCircle(0, 0, baseRadius);
+        baseBg.endFill();
+        container.addChild(baseBg);
+
+        const ring = new PIXI.Graphics();
+        this.drawJoystickRing(ring, baseRadius, false);
+        container.addChild(ring);
+
+        const dirSpecs = [
+            ['up', 0, -64, [0, -10, -10, 8, 10, 8]],
+            ['down', 0, 64, [0, 10, -10, -8, 10, -8]],
+            ['left', -64, 0, [-10, 0, 8, -10, 8, 10]],
+            ['right', 64, 0, [10, 0, -8, -10, -8, 10]],
+        ];
+        const chevrons = {};
+        for (const [dir, cx, cy, pts] of dirSpecs) {
+            const g = new PIXI.Graphics();
+            g.position.set(cx, cy);
+            g.beginFill(0xffffff, 0.35);
+            if (typeof g.drawPolygon === 'function') {
+                g.drawPolygon(pts);
+            }
+            g.endFill();
+            g.alpha = 0.4;
+            g._pts = pts;
+            container.addChild(g);
+            chevrons[dir] = g;
+        }
+
+        const knob = new PIXI.Graphics();
+        knob.beginFill(0x2a3040, 0.9);
+        knob.lineStyle(3, 0xffffff, 0.5);
+        knob.drawCircle(0, 0, 36);
+        knob.endFill();
+        container.addChild(knob);
+
+        parent.addChild(container);
+        this.joystickContainer = container;
+        this.joystickRing = ring;
+        this.joystickKnob = knob;
+        this.dirChevrons = chevrons;
+
+        this.addPixiListener(container, 'pointerdown', event => {
+            if (!this.enabled) return;
+            if (typeof event.stopPropagation === 'function') event.stopPropagation();
+            const pid = this.getPointerId(event);
+            if (this.joystickPointerId !== null) return;
+            this.joystickPointerId = pid;
+            this.drawJoystickRing(ring, baseRadius, true);
+            this.updateJoystickFromEvent(event);
+        });
+
+        this.addPixiListener(container, 'pointermove', event => {
+            if (!this.enabled) return;
+            const pid = this.getPointerId(event);
+            if (pid !== this.joystickPointerId) return;
+            this.updateJoystickFromEvent(event);
+        });
+
+        const release = event => {
+            const pid = this.getPointerId(event);
+            if (pid !== this.joystickPointerId) return;
+            this.resetJoystick();
+        };
+
+        this.addPixiListener(container, 'pointerup', release);
+        this.addPixiListener(container, 'pointerupoutside', release);
+        this.addPixiListener(container, 'pointercancel', release);
+    }
+
+    drawJoystickRing(graphics, radius, active) {
+        if (typeof graphics.clear === 'function') graphics.clear();
+        graphics.lineStyle(3, active ? 0x55ffff : 0xffffff, active ? 0.85 : 0.3);
+        graphics.drawCircle(0, 0, radius);
+    }
+
+    buildActionButton(parent, x, y, label, subLabel, accentColor, kind, isAvailable = true) {
+        const radius = 56;
+        const container = new PIXI.Container();
+        container.name = `mobile_btn_${kind}`;
+        container.position.set(x, y);
+        container.interactive = Boolean(isAvailable);
+        if (typeof PIXI.Circle === 'function') {
+            container.hitArea = new PIXI.Circle(0, 0, 68);
+        }
+
+        const bg = new PIXI.Graphics();
+        container.addChild(bg);
+
+        let mainText = null;
+        let subText = null;
+        if (typeof PIXI.Text === 'function') {
+            mainText = new PIXI.Text(label, {
+                fontFamily: 'Courier New, Courier, monospace',
+                fontSize: 22,
+                fontWeight: 'bold',
+                fill: 0xeef3ff,
+                align: 'center',
+            });
+            mainText.anchor.set(0.5, 0.5);
+            mainText.position.set(0, -10);
+            container.addChild(mainText);
+
+            subText = new PIXI.Text(subLabel, {
+                fontFamily: 'Courier New, Courier, monospace',
+                fontSize: 12,
+                fontWeight: 'bold',
+                fill: accentColor,
+                align: 'center',
+            });
+            subText.anchor.set(0.5, 0.5);
+            subText.position.set(0, 16);
+            container.addChild(subText);
+        }
+
+        parent.addChild(container);
+
+        container._bg = bg;
+        container._radius = radius;
+        container._accentColor = accentColor;
+        container._mainText = mainText;
+        container._subText = subText;
+        container._enabled = Boolean(isAvailable);
+        this.applyButtonVisualState(container, false);
+
+        const pointerKey = kind === 'shoot' ? 'shootPointerId' : 'jetpackPointerId';
+        const pendingKey = kind === 'shoot' ? 'shootPending' : 'jetpackPending';
+
+        this.addPixiListener(container, 'pointerdown', event => {
+            if (!this.enabled || !container._enabled) return;
+            if (typeof event.stopPropagation === 'function') event.stopPropagation();
+            const pid = this.getPointerId(event);
+            if (this[pointerKey] !== null) return;
+            this[pointerKey] = pid;
+            this[pendingKey] = true;
+            this.applyButtonVisualState(container, true);
+            container.scale.set(0.94);
+        });
+
+        const release = event => {
+            const pid = this.getPointerId(event);
+            if (pid !== this[pointerKey]) return;
+            this[pointerKey] = null;
+            this.applyButtonVisualState(container, false);
+            container.scale.set(1);
+        };
+
+        this.addPixiListener(container, 'pointerup', release);
+        this.addPixiListener(container, 'pointerupoutside', release);
+        this.addPixiListener(container, 'pointercancel', release);
+
+        return container;
+    }
+
+    applyButtonVisualState(container, pressed) {
+        if (!container) return;
+        const enabled = Boolean(container._enabled);
+        container.interactive = enabled;
+        container.alpha = enabled ? 1 : 0.42;
+        if (!enabled) {
+            container.scale.set(1);
+        }
+        if (container._mainText && container._mainText.style) {
+            container._mainText.style.fill = enabled ? 0xeef3ff : 0x7c8496;
+        }
+        if (container._subText && container._subText.style) {
+            container._subText.style.fill = enabled ? container._accentColor : 0x6b7280;
+        }
+        if (container._bg) {
+            this.drawButtonBg(container._bg, container._radius, container._accentColor, pressed && enabled, enabled);
+        }
+    }
+
+    drawButtonBg(graphics, radius, accentColor, pressed, enabled = true) {
+        if (typeof graphics.clear === 'function') graphics.clear();
+        if (!enabled) {
+            graphics.beginFill(0x161922, 0.52);
+            graphics.lineStyle(3, 0x6b7280, 0.5);
+            graphics.drawCircle(0, 0, radius);
+            graphics.endFill();
+            return;
+        }
+        graphics.beginFill(pressed ? accentColor : 0x10141e, pressed ? 0.35 : 0.6);
+        graphics.lineStyle(3, accentColor, pressed ? 1 : 0.72);
+        graphics.drawCircle(0, 0, radius);
+        graphics.endFill();
+    }
+
+    bindStageFallbackRelease() {
+        const onEnd = event => {
+            const pid = this.getPointerId(event);
+            if (pid === this.joystickPointerId) this.resetJoystick();
+            if (pid === this.shootPointerId) this.releaseButton(this.ctrlButton, 'shootPointerId');
+            if (pid === this.jetpackPointerId) this.releaseButton(this.altButton, 'jetpackPointerId');
+        };
+        if (this.interaction && typeof this.interaction.on === 'function') {
+            this.addPixiListener(this.interaction, 'pointermove', event => {
+                if (!this.enabled || this.joystickPointerId === null) return;
+                if (this.getPointerId(event) === this.joystickPointerId) {
+                    this.updateJoystickFromEvent(event);
+                }
+            });
+            this.addPixiListener(this.interaction, 'pointerup', onEnd);
+            this.addPixiListener(this.interaction, 'pointercancel', onEnd);
+        }
+        this.addDomListener(this.win, 'pointerup', onEnd, this.layerCleanups);
+        this.addDomListener(this.win, 'pointercancel', onEnd, this.layerCleanups);
+    }
+
+    getPointerId(event) {
+        if (event && event.data && event.data.pointerId !== undefined) {
+            return event.data.pointerId;
+        }
+        return event && event.pointerId !== undefined ? event.pointerId : 0;
+    }
+
+    updateJoystickFromEvent(event) {
+        const pt = event && event.data && event.data.global ? event.data.global : event;
+        const dx = (pt ? pt.x : this.joystickCenter.x) - this.joystickCenter.x;
+        const dy = (pt ? pt.y : this.joystickCenter.y) - this.joystickCenter.y;
+        const state = computeJoystickState(dx, dy, this.joystickMaxRadius);
+        this.applyJoystickState(state);
+    }
+
+    applyJoystickState(state) {
+        this.joystickState = {
+            left: state.left,
+            right: state.right,
+            up: state.up,
+            down: state.down,
+        };
+        if (state.dominantDirection && state.dominantDirection !== this.lastDominantDir) {
+            this.directionQueue.push(state.dominantDirection);
+        }
+        this.lastDominantDir = state.dominantDirection;
+
+        if (this.joystickKnob) {
+            this.joystickKnob.position.set(state.clampedX, state.clampedY);
+        }
+        for (const dir of ['up', 'down', 'left', 'right']) {
+            const g = this.dirChevrons[dir];
+            if (g) g.alpha = state[dir] ? 1 : 0.4;
+        }
+    }
+
+    releaseButton(button, pointerKey) {
+        this[pointerKey] = null;
+        if (button) {
+            button.scale.set(1);
+            this.applyButtonVisualState(button, false);
+        }
+    }
+
+    setActionAvailability({ shoot = this.shootEnabled, jetpack = this.jetpackEnabled } = {}) {
+        const nextShoot = Boolean(shoot);
+        const nextJetpack = Boolean(jetpack);
+        if (nextShoot !== this.shootEnabled) {
+            this.shootEnabled = nextShoot;
+            if (!nextShoot) {
+                this.shootPending = false;
+                this.shootPointerId = null;
+            }
+            if (this.ctrlButton) {
+                this.ctrlButton._enabled = nextShoot;
+                this.applyButtonVisualState(this.ctrlButton, false);
+            }
+        }
+        if (nextJetpack !== this.jetpackEnabled) {
+            this.jetpackEnabled = nextJetpack;
+            if (!nextJetpack) {
+                this.jetpackPending = false;
+                this.jetpackPointerId = null;
+            }
+            if (this.altButton) {
+                this.altButton._enabled = nextJetpack;
+                this.applyButtonVisualState(this.altButton, false);
+            }
+        }
+    }
+
+    resetJoystick() {
+        this.joystickPointerId = null;
+        if (this.joystickRing) {
+            this.drawJoystickRing(this.joystickRing, 86, false);
+        }
+        this.applyJoystickState({
+            clampedX: 0,
+            clampedY: 0,
+            left: false,
+            right: false,
+            up: false,
+            down: false,
+            dominantDirection: null,
+        });
+    }
+
+    reset() {
+        this.resetJoystick();
+        this.directionQueue.length = 0;
+        this.shootPending = false;
+        this.jetpackPending = false;
+        this.releaseButton(this.ctrlButton, 'shootPointerId');
+        this.releaseButton(this.altButton, 'jetpackPointerId');
+    }
+
+    updateVisibility() {
+        const nextEnabled = !this.destroyed && isMobileDevice(this.win, this.nav);
+        if (nextEnabled !== this.enabled) {
+            this.enabled = nextEnabled;
+            if (nextEnabled) {
+                this.mountLayer();
+            } else {
+                this.reset();
+                this.unmountLayer();
+            }
+        }
+        if (this.doc && this.doc.body) {
+            this.doc.body.classList.toggle('is-mobile', this.enabled);
+        }
+        return this.enabled;
+    }
+
+    consumeDirectionPresses() {
+        if (!this.enabled || this.directionQueue.length === 0) {
+            return [];
+        }
+        return this.directionQueue.splice(0, this.directionQueue.length);
+    }
+
+    getInputState() {
+        if (!this.enabled) {
+            return {
+                left: false,
+                right: false,
+                up: false,
+                down: false,
+                jumpPressed: false,
+                shootJustPressed: false,
+                jetpackJustPressed: false,
+            };
+        }
+        const shootJustPressed = this.shootPending;
+        const jetpackJustPressed = this.jetpackPending;
+        this.shootPending = false;
+        this.jetpackPending = false;
+        return {
+            left: this.joystickState.left,
+            right: this.joystickState.right,
+            up: this.joystickState.up,
+            down: this.joystickState.down,
+            jumpPressed: this.joystickState.up,
+            shootJustPressed,
+            jetpackJustPressed,
+        };
+    }
+
+    destroy() {
+        if (this.destroyed) return;
+        this.destroyed = true;
+        this.reset();
+        this.unmountLayer();
+        if (this.doc && this.doc.body) {
+            this.doc.body.classList.remove('is-mobile');
+        }
+        for (const off of this.globalCleanups) off();
+        this.globalCleanups.length = 0;
+    }
+}
