@@ -363,7 +363,7 @@ const idle = () => ({ left: false, right: false, up: false, down: false, jumpPre
     assert.strictEqual(landedTopHalf, true, `After wrapping from bottom to top, Dave should fall onto row 4 platform (y=${dave.y})`);
 }
 
-// 9. Verify spawn blink & freeze until first player movement (even in mid-air), pausing monsters/camera
+// 9. Verify spawn blink & freeze until first player movement (even in mid-air), pausing enemies/camera
 {
     const BaseLevel = loadEsModule(path.join(repoRoot, 'src/game/levels/BaseLevel.js')).default;
     class MidAirSpawnLevel extends BaseLevel {
@@ -382,8 +382,8 @@ const idle = () => ({ left: false, right: false, up: false, down: false, jumpPre
     const soundMock = { isPlaying: () => soundPlaying, playFalling: () => { fallSoundPlayed++; soundPlaying = true; } };
     const model = new MyModel();
     const spawnLvl = new MidAirSpawnLevel(mockResources, model);
-    let monsterUpdates = 0;
-    spawnLvl.monsters.push({ alive: true, isOnScreen: () => false, update() { monsterUpdates++; } });
+    let enemyUpdates = 0;
+    spawnLvl.enemies.push({ alive: true, isOnScreen: () => false, update() { enemyUpdates++; } });
 
     const dave = model.getDave();
     const spawnX = dave.x;
@@ -403,14 +403,14 @@ const idle = () => ({ left: false, right: false, up: false, down: false, jumpPre
     assert.strictEqual(visibilities[10], true, 'Spawn blink frames 10..19 should show Dave');
     assert.strictEqual(visibilities[19], true, 'Spawn blink frame 19 should still show Dave');
     assert.strictEqual(visibilities[20], false, 'Spawn blink frame 20 should hide Dave again');
-    assert.strictEqual(monsterUpdates, 0, 'Monsters must not update while Dave is waitingToStart');
+    assert.strictEqual(enemyUpdates, 0, 'Enemies must not update while Dave is waitingToStart');
     assert.strictEqual(fallSoundPlayed, 0, 'Falling sound must wait until player moves');
 
     // Pressing any movement/action input exits waitingToStart immediately
     spawnLvl.update(1, { ...idle(), right: true }, soundMock);
     assert.strictEqual(dave.waitingToStart, false, 'First movement input must end waitingToStart');
     assert.strictEqual(dave.dave.visible, true, 'Dave must become visible on first input');
-    assert.strictEqual(monsterUpdates, 1, 'Monsters must resume updating immediately on first input');
+    assert.strictEqual(enemyUpdates, 1, 'Enemies must resume updating immediately on first input');
     assert.strictEqual(fallSoundPlayed, 1, 'Mid-air spawn should trigger ToFalling sound when released');
 }
 

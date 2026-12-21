@@ -6,7 +6,7 @@ import Block from '../blocks/Block';
 import PortalBlock from '../blocks/PortalBlock';
 import DoorBlock from '../blocks/DoorBlock';
 import Header from '../Header';
-import Monster from '../entities/Monster';
+import Enemy from '../entities/Enemy';
 import Bullet from '../entities/Bullet';
 import Explosion from '../entities/Explosion';
 
@@ -28,7 +28,7 @@ export default class BaseLevel extends PIXI.Container {
         this.collectableBlocks = [];
         this.portalBlocks = [];
         this.harmfulBlocks = [];
-        this.monsters = [];
+        this.enemies = [];
         this.bullets = [];
         this.explosions = [];
         this.requiresTrophy = false;
@@ -52,7 +52,7 @@ export default class BaseLevel extends PIXI.Container {
         this.debugGraphics = [];
 
         this.fillScreenArea(this.getGameScreenDimensions(), this.getLevelMap());
-        this.createMonsters();
+        this.createEnemies();
         this.createHeader();
         this.createDave();
         this.model.setCurrentLevel(this);
@@ -78,11 +78,11 @@ export default class BaseLevel extends PIXI.Container {
         return { x: 0, y: 0 };
     }
 
-    getMonsterSpawns() {
+    getEnemySpawns() {
         return [];
     }
 
-    getMonsterPath() {
+    getEnemyPath() {
         return [];
     }
 
@@ -410,13 +410,13 @@ export default class BaseLevel extends PIXI.Container {
         super.destroy(options);
     }
 
-    createMonsters() {
-        const spawns = this.getMonsterSpawns();
-        const path = this.getMonsterPath();
+    createEnemies() {
+        const spawns = this.getEnemySpawns();
+        const path = this.getEnemyPath();
         for (let i = 0; i < spawns.length; i++) {
-            const monster = new Monster(this.resources, spawns[i], path, i);
-            this.monsters.push(monster);
-            this.worldContainer.addChild(monster);
+            const enemy = new Enemy(this.resources, spawns[i], path, i);
+            this.enemies.push(enemy);
+            this.worldContainer.addChild(enemy);
         }
     }
 
@@ -556,21 +556,21 @@ export default class BaseLevel extends PIXI.Container {
         const daveCenterX = dave.x + 8;
         const daveBox = dave.getHitbox();
 
-        for (let i = 0; i < this.monsters.length; i++) {
-            const monster = this.monsters[i];
-            if (!monster.alive) continue;
-            const hasMonsterBullet = this.bullets.some(b => b.owner === 'monster' && b.slotId === monster.slotIndex);
-            monster.update(dt, viewMinX, viewMaxX, daveCenterX, hasMonsterBullet, (slotId, sx, sy, dir) => {
-                const mBullet = new Bullet(this.resources, sx, sy, dir, 'monster', slotId);
-                this.bullets.push(mBullet);
-                this.worldContainer.addChild(mBullet);
+        for (let i = 0; i < this.enemies.length; i++) {
+            const enemy = this.enemies[i];
+            if (!enemy.alive) continue;
+            const hasEnemyBullet = this.bullets.some(b => b.owner === 'enemy' && b.slotId === enemy.slotIndex);
+            enemy.update(dt, viewMinX, viewMaxX, daveCenterX, hasEnemyBullet, (slotId, sx, sy, dir) => {
+                const eBullet = new Bullet(this.resources, sx, sy, dir, 'enemy', slotId);
+                this.bullets.push(eBullet);
+                this.worldContainer.addChild(eBullet);
             });
 
-            if (monster.isOnScreen(viewMinX, viewMaxX)) {
-                if (Utils.rectsOverlap(daveBox, monster.getHitbox())) {
-                    monster.alive = false;
-                    monster.visible = false;
-                    this.spawnExplosion(monster.x, monster.y);
+            if (enemy.isOnScreen(viewMinX, viewMaxX)) {
+                if (Utils.rectsOverlap(daveBox, enemy.getHitbox())) {
+                    enemy.alive = false;
+                    enemy.visible = false;
+                    this.spawnExplosion(enemy.x, enemy.y);
                     if (!this.model.isInvincible()) {
                         this.triggerDaveDeath();
                         return;
@@ -585,18 +585,18 @@ export default class BaseLevel extends PIXI.Container {
 
             if (bullet.active && bullet.owner === 'player') {
                 const bBox = bullet.getHitbox();
-                for (let m = 0; m < this.monsters.length; m++) {
-                    const monster = this.monsters[m];
-                    if (monster.alive && Utils.rectsOverlap(bBox, monster.getHitbox())) {
+                for (let e = 0; e < this.enemies.length; e++) {
+                    const enemy = this.enemies[e];
+                    if (enemy.alive && Utils.rectsOverlap(bBox, enemy.getHitbox())) {
                         bullet.active = false;
-                        monster.alive = false;
-                        monster.visible = false;
-                        this.spawnExplosion(monster.x, monster.y);
+                        enemy.alive = false;
+                        enemy.visible = false;
+                        this.spawnExplosion(enemy.x, enemy.y);
                         this.model.addScore(levelNum * 100);
                         break;
                     }
                 }
-            } else if (bullet.active && bullet.owner === 'monster') {
+            } else if (bullet.active && bullet.owner === 'enemy') {
                 if (Utils.rectsOverlap(bullet.getHitbox(), daveBox)) {
                     bullet.active = false;
                     if (!this.model.isInvincible()) {

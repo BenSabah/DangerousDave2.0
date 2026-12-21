@@ -23,7 +23,7 @@ export default class Level8 extends StandardLevel {
         };
     }
 
-    getMonsterSpawns() {
+    getEnemySpawns() {
         return [
                 {
                         "x": 846,
@@ -55,7 +55,7 @@ export default class Level8 extends StandardLevel {
         ];
     }
 
-    getMonsterPath() {
+    getEnemyPath() {
         return [[-6,1],[-4,2],[-4,3],[-3,4],[-1,3],[-4,3],[-3,2],[-5,2],[-2,3],[0,4],[4,2],[5,2],[4,1],[3,3],[2,5],[5,3],[4,2],[6,1],[5,0],[5,-1],[4,-2],[2,-3],[1,-3],[1,-3],[3,-3],[5,-1],[3,-1],[3,-2],[2,-3],[0,-3],[-3,-2],[-5,-2],[-7,-1],[-3,-2],[-2,-3],[-1,-3],[-2,-3],[-3,-3],[-4,-2],[-5,0]];
     }
 

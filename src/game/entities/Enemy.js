@@ -5,7 +5,7 @@ const STEP_INTERVAL = 7;
 /**
  * Patrol enemy for levels 3-10 following Davboy.EXE path deltas and firing projectiles.
  */
-export default class Monster extends PIXI.Container {
+export default class Enemy extends PIXI.Container {
     constructor(resources, spawn, path, slotIndex) {
         super();
         this.slotIndex = slotIndex;
@@ -15,8 +15,8 @@ export default class Monster extends PIXI.Container {
         this.pathIndex = spawn.pathIndex || 0;
         this.fireCooldown = Math.max(1, spawn.fireCooldown || 10);
         this.fireTimer = this.fireCooldown * 3;
-        this.monsterWidth = spawn.width || 16;
-        this.monsterHeight = spawn.height || 16;
+        this.enemyWidth = spawn.width || 16;
+        this.enemyHeight = spawn.height || 16;
         this.alive = true;
         this.stepTimer = 0;
 
@@ -38,13 +38,13 @@ export default class Monster extends PIXI.Container {
         return {
             x: this.x + 1,
             y: this.y + 1,
-            width: Math.max(8, this.monsterWidth - 2),
-            height: Math.max(6, this.monsterHeight - 2),
+            width: Math.max(8, this.enemyWidth - 2),
+            height: Math.max(6, this.enemyHeight - 2),
         };
     }
 
     isOnScreen(viewMinX, viewMaxX) {
-        return this.x + this.monsterWidth > viewMinX && this.x < viewMaxX;
+        return this.x + this.enemyWidth > viewMinX && this.x < viewMaxX;
     }
 
     update(dt, viewMinX, viewMaxX, daveCenterX, hasActiveBullet, onShoot) {
@@ -68,10 +68,10 @@ export default class Monster extends PIXI.Container {
         this.fireTimer -= dt;
         if (this.fireTimer <= 0 && !hasActiveBullet) {
             this.fireTimer = this.fireCooldown * 3;
-            const myCenterX = this.x + this.monsterWidth * 0.5;
+            const myCenterX = this.x + this.enemyWidth * 0.5;
             const dir = daveCenterX < myCenterX ? -1 : 1;
-            const spawnX = dir < 0 ? this.x - 20 : this.x + this.monsterWidth;
-            const spawnY = this.y + Math.floor(this.monsterHeight * 0.5) - 2;
+            const spawnX = dir < 0 ? this.x - 20 : this.x + this.enemyWidth;
+            const spawnY = this.y + Math.floor(this.enemyHeight * 0.5) - 2;
             onShoot(this.slotIndex, spawnX, spawnY, dir);
         }
     }

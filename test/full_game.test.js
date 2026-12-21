@@ -286,7 +286,7 @@ async function runTests() {
         return loadEsModule(path.join(repoRoot, `src/game/levels/level_${norm}.js`));
     };
 
-    // 2. Load all levels 1..10 & check portals, monsters, warps
+    // 2. Load all levels 1..10 & check portals, enemies, warps
     for (let n = 1; n <= 10; n++) {
         const lvl = await levelManager.loadLevel(n);
         assert.strictEqual(lvl.getLevelMap().length, 10, `level_${n} rows must be 10`);
@@ -298,7 +298,7 @@ async function runTests() {
             `level_${n} must have door pointing to ${expectedTarget}`
         );
         if (n >= 3) {
-            assert(lvl.monsters.length >= 1, `level_${n} should spawn monsters`);
+            assert(lvl.enemies.length >= 1, `level_${n} should spawn enemies`);
         }
         if ([5, 8, 9, 10].includes(n)) {
             assert(lvl.getWarpConfig() !== null, `level_${n} must define getWarpConfig()`);
@@ -376,7 +376,7 @@ async function runTests() {
     dave5.update(1, { left: false, right: false, up: false, down: false, jumpPressed: false, jetpackJustPressed: true }, lvl5);
     assert.strictEqual(dave5.jetpackActive, false, 'Jetpack should toggle OFF');
 
-    // 5. Test Gun + shooting a monster on level 3
+    // 5. Test Gun + shooting an enemy on level 3
     model.resetProgress();
     const lvl3 = await levelManager.loadLevel(3);
     const dave3 = model.getDave();
@@ -384,34 +384,34 @@ async function runTests() {
     model.setHasJetpack(true);
     model.setJetpackFuel(100);
     dave3.jetpackActive = true;
-    const monster = lvl3.monsters[0];
-    dave3.x = monster.x - 36;
-    dave3.y = monster.y;
+    const enemy = lvl3.enemies[0];
+    dave3.x = enemy.x - 36;
+    dave3.y = enemy.y;
     dave3.facing = 1;
     lvl3.setScrollCol(Math.floor(dave3.x / 16) - 4);
-    // Freeze monster in place & fire
-    monster.fireTimer = 999;
-    monster.path = [];
+    // Freeze enemy in place & fire
+    enemy.fireTimer = 999;
+    enemy.path = [];
     const beforeShotScore = model.getScore();
     lvl3.update(1, { left: false, right: false, up: false, down: false, jumpPressed: false, shootJustPressed: true }, null);
     assert(lvl3.bullets.some(b => b.owner === 'player'), 'Gun should spawn a player bullet');
-    for (let f = 0; f < 25 && monster.alive; f++) {
+    for (let f = 0; f < 25 && enemy.alive; f++) {
         lvl3.update(1, { left: false, right: false, up: false, down: false, jumpPressed: false }, null);
     }
-    assert.strictEqual(monster.alive, false, 'Player bullet should destroy monster');
-    assert.strictEqual(model.getScore(), beforeShotScore + 300, 'Killing L3 monster should award 300 points');
-    assert(lvl3.explosions.length > 0, 'Killing monster should spawn explosion');
+    assert.strictEqual(enemy.alive, false, 'Player bullet should destroy enemy');
+    assert.strictEqual(model.getScore(), beforeShotScore + 300, 'Killing L3 enemy should award 300 points');
+    assert(lvl3.explosions.length > 0, 'Killing enemy should spawn explosion');
 
     // 5a. God mode: enemy hitting Dave should kill & explode the enemy while Dave survives
-    const monster2 = lvl3.monsters[1];
-    assert(monster2 && monster2.alive, 'Level 3 should have a second monster');
+    const enemy2 = lvl3.enemies[1];
+    assert(enemy2 && enemy2.alive, 'Level 3 should have a second enemy');
     model.setInvincible(true);
-    monster2.fireTimer = 999;
-    monster2.path = [];
-    monster2.x = dave3.x;
-    monster2.y = dave3.y;
+    enemy2.fireTimer = 999;
+    enemy2.path = [];
+    enemy2.x = dave3.x;
+    enemy2.y = dave3.y;
     lvl3.update(1, { left: false, right: false, up: false, down: false, jumpPressed: false }, null);
-    assert.strictEqual(monster2.alive, false, 'In god mode, enemy hitting Dave should die');
+    assert.strictEqual(enemy2.alive, false, 'In god mode, enemy hitting Dave should die');
     assert.strictEqual(dave3.isDying, false, 'In god mode, Dave should not die on enemy contact');
     model.setInvincible(false);
 
@@ -441,12 +441,12 @@ async function runTests() {
     assert.strictEqual(pBulletR.sprite.scale.x, 1);
     assert.strictEqual(pBulletL.sprite.scale.x, -1);
 
-    const mBulletR = new Bullet(mockResources, 0, 0, 1, 'monster', 0);
-    const mBulletL = new Bullet(mockResources, 0, 0, -1, 'monster', 0);
-    assert(mBulletR.sprite instanceof AnimatedSprite, 'Enemy bullet should use an AnimatedSprite spritesheet');
-    assert.strictEqual(mBulletR.bulletWidth, 20);
-    assert.strictEqual(mBulletR.sprite.scale.x, 1);
-    assert.strictEqual(mBulletL.sprite.scale.x, -1);
+    const eBulletR = new Bullet(mockResources, 0, 0, 1, 'enemy', 0);
+    const eBulletL = new Bullet(mockResources, 0, 0, -1, 'enemy', 0);
+    assert(eBulletR.sprite instanceof AnimatedSprite, 'Enemy bullet should use an AnimatedSprite spritesheet');
+    assert.strictEqual(eBulletR.bulletWidth, 20);
+    assert.strictEqual(eBulletR.sprite.scale.x, 1);
+    assert.strictEqual(eBulletL.sprite.scale.x, -1);
 
     // 6. Test WarpScreen & return-door / respawn-in-warp / LastScreen & MainScreen
     const lvl5ForWarp = await levelManager.loadLevel(5);

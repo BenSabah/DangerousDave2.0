@@ -4,7 +4,7 @@ const FRAME_INTERVAL = 8;
 const EXPLOSION_DURATION = 68;
 
 /**
- * Animated explosion effect spawned when Dave or a monster is destroyed.
+ * Animated explosion effect spawned when Dave or an enemy is destroyed.
  */
 export default class Explosion extends PIXI.Container {
     constructor(resources, x, y) {

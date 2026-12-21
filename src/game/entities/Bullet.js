@@ -4,7 +4,7 @@ import Utils from '../../Utils';
 const BULLET_SPEED = 2.4;
 
 /**
- * Projectile fired by Dave or an active level monster.
+ * Projectile fired by Dave or an active level enemy.
  */
 export default class Bullet extends PIXI.Container {
     constructor(resources, x, y, direction, owner = 'player', slotId = 'player') {
@@ -15,12 +15,12 @@ export default class Bullet extends PIXI.Container {
         this.owner = owner;
         this.slotId = slotId;
         this.active = true;
-        const isMonster = this.owner === 'monster';
-        const animKey = isMonster ? 'enemy_bullet' : 'missle';
-        this.bulletWidth = isMonster ? 20 : 12;
+        const isEnemy = this.owner === 'enemy';
+        const animKey = isEnemy ? 'enemy_bullet' : 'missle';
+        this.bulletWidth = isEnemy ? 20 : 12;
 
         const images = resources && resources.images ? resources.images : {};
-        if (isMonster) {
+        if (isEnemy) {
             const sheet = images[animKey] && images[animKey].spritesheet;
             const frames =
                 sheet && sheet.animations && sheet.animations[animKey] && sheet.animations[animKey].length
@@ -42,9 +42,9 @@ export default class Bullet extends PIXI.Container {
 
     getHitbox() {
         return {
-            x: this.x + (this.owner === 'monster' ? 2 : 1),
+            x: this.x + (this.owner === 'enemy' ? 2 : 1),
             y: this.y,
-            width: this.owner === 'monster' ? 16 : 10,
+            width: this.owner === 'enemy' ? 16 : 10,
             height: 3,
         };
     }
