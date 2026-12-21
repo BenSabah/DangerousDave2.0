@@ -127,9 +127,15 @@ const { BLOCKS } = require(path.join(repoRoot, 'src/game/Constants.js'));
 const tex = { width: 16, height: 16 };
 const resources = {
     images: {
-        daveStand: { texture: tex },
-        daveWalk_0: { texture: tex },
-        daveWalk_1: { texture: tex },
+        dave: {
+            spritesheet: {
+                textures: {
+                    'dave_stand.png': tex,
+                    'dave_walk_0.png': tex,
+                    'dave_walk_1.png': tex,
+                },
+            },
+        },
         fire: { spritesheet: { animations: { fire: [tex] } } },
         grabbers: { spritesheet: { animations: { grabbers: [tex] } } },
         water: { spritesheet: { animations: { water: [tex] } } },

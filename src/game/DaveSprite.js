@@ -47,26 +47,29 @@ export default class DaveSprite extends PIXI.Container {
 
         const images = this.resources && this.resources.images ? this.resources.images : {};
         const emptyTex = PIXI.Texture ? PIXI.Texture.EMPTY : null;
-        const tex = (key, fallback) => (images[key] && images[key].texture ? images[key].texture : fallback);
-        const jetpackSheet = images.dave_jetpack && images.dave_jetpack.spritesheet;
+        const daveSheet = images.dave && images.dave.spritesheet ? images.dave.spritesheet : null;
+        const daveTextures = daveSheet && daveSheet.textures ? daveSheet.textures : {};
+        const frameTex = (frameName, fallback) => daveTextures[frameName] || fallback;
+        const standTex = frameTex('dave_stand.png', emptyTex);
+        const walk1Tex = frameTex('dave_walk_1.png', standTex);
         const jetpackFrames =
-            jetpackSheet && jetpackSheet.animations && jetpackSheet.animations.dave_jetpack && jetpackSheet.animations.dave_jetpack.length
-                ? jetpackSheet.animations.dave_jetpack
-                : [tex('daveWalk_1', emptyTex)];
+            daveSheet && daveSheet.animations && daveSheet.animations.dave_jetpack && daveSheet.animations.dave_jetpack.length
+                ? daveSheet.animations.dave_jetpack
+                : [walk1Tex];
 
         this.textures = {
-            stand: tex('daveStand', emptyTex),
+            stand: standTex,
             walk: [
-                tex('daveWalk_0', tex('daveStand', emptyTex)),
-                tex('daveWalk_1', tex('daveStand', emptyTex)),
-                tex('daveWalk_2', tex('daveStand', emptyTex)),
-                tex('daveWalk_1', tex('daveStand', emptyTex)),
+                frameTex('dave_walk_0.png', standTex),
+                walk1Tex,
+                frameTex('dave_walk_2.png', standTex),
+                walk1Tex,
             ],
-            jump: tex('daveJump', tex('daveWalk_1', tex('daveStand', emptyTex))),
+            jump: frameTex('dave_jump.png', walk1Tex),
             climb: [
-                tex('daveClimb_0', tex('daveStand', emptyTex)),
-                tex('daveClimb_1', tex('daveStand', emptyTex)),
-                tex('daveClimb_2', tex('daveStand', emptyTex)),
+                frameTex('dave_climb_0.png', standTex),
+                frameTex('dave_climb_1.png', standTex),
+                frameTex('dave_climb_2.png', standTex),
             ],
             jetpack: jetpackFrames,
         };

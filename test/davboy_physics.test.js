@@ -126,16 +126,23 @@ function makeTex(label) {
 const mockResources = {
     images: new Proxy(
         {
-            daveStand: { texture: makeTex('stand') },
-            daveWalk_0: { texture: makeTex('walk_0') },
-            daveWalk_1: { texture: makeTex('walk_1') },
-            daveWalk_2: { texture: makeTex('walk_2') },
-            daveClimb_0: { texture: makeTex('climb_0') },
-            daveClimb_1: { texture: makeTex('climb_1') },
-            daveClimb_2: { texture: makeTex('climb_2') },
-            daveJump: { texture: makeTex('jump') },
-            dave_jetpack: {
-                spritesheet: { animations: { dave_jetpack: [makeTex('jet_0'), makeTex('jet_1'), makeTex('jet_2'), makeTex('jet_1')] } },
+            dave: {
+                spritesheet: {
+                    textures: {
+                        'dave_stand.png': makeTex('stand'),
+                        'dave_walk_0.png': makeTex('walk_0'),
+                        'dave_walk_1.png': makeTex('walk_1'),
+                        'dave_walk_2.png': makeTex('walk_2'),
+                        'dave_climb_0.png': makeTex('climb_0'),
+                        'dave_climb_1.png': makeTex('climb_1'),
+                        'dave_climb_2.png': makeTex('climb_2'),
+                        'dave_jump.png': makeTex('jump'),
+                        'dave_jetpack_0.png': makeTex('jet_0'),
+                        'dave_jetpack_1.png': makeTex('jet_1'),
+                        'dave_jetpack_2.png': makeTex('jet_2'),
+                    },
+                    animations: { dave_jetpack: [makeTex('jet_0'), makeTex('jet_1'), makeTex('jet_2'), makeTex('jet_1')] },
+                },
             },
         },
         {

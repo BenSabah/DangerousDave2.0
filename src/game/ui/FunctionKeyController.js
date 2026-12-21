@@ -6,8 +6,8 @@ const HELP_PAGES = [
     {
         beam: { key: 'grey_beam', x: 64, y: 32, count: 13 },
         sprites: [
-            { type: 'texture', key: 'daveWalk_0', x: 76, y: 16, flipX: false },
-            { type: 'texture', key: 'daveWalk_0', x: 256, y: 16, flipX: true },
+            { type: 'sheet', key: 'dave', frameName: 'dave_walk_0.png', x: 76, y: 16, flipX: false },
+            { type: 'sheet', key: 'dave', frameName: 'dave_walk_0.png', x: 256, y: 16, flipX: true },
         ],
         lines: [
             '     DANGEROUS DAVE',
@@ -34,8 +34,8 @@ const HELP_PAGES = [
     },
     {
         sprites: [
-            { type: 'sheet', key: 'dave_jetpack', frame: 0, x: 76, y: 16, flipX: false },
-            { type: 'sheet', key: 'dave_jetpack', frame: 0, x: 240, y: 16, flipX: true },
+            { type: 'sheet', key: 'dave', frameName: 'dave_jetpack_0.png', x: 76, y: 16, flipX: false },
+            { type: 'sheet', key: 'dave', frameName: 'dave_jetpack_0.png', x: 240, y: 16, flipX: true },
         ],
         lines: [
             '       DANGEROUS DAVE',
@@ -62,8 +62,8 @@ const HELP_PAGES = [
     },
     {
         sprites: [
-            { type: 'texture', key: 'daveClimb_0', x: 76, y: 16, flipX: false },
-            { type: 'texture', key: 'daveClimb_2', x: 240, y: 16, flipX: false },
+            { type: 'sheet', key: 'dave', frameName: 'dave_climb_0.png', x: 76, y: 16, flipX: false },
+            { type: 'sheet', key: 'dave', frameName: 'dave_climb_2.png', x: 240, y: 16, flipX: false },
         ],
         lines: [
             '       DANGEROUS DAVE',
@@ -193,8 +193,12 @@ export default class FunctionKeyController {
             let tex = null;
             if (spec.type === 'sheet') {
                 const sheet = images[spec.key] && images[spec.key].spritesheet;
-                const frames = sheet && sheet.animations && sheet.animations[spec.key];
-                if (frames && frames[spec.frame || 0]) tex = frames[spec.frame || 0];
+                if (spec.frameName) {
+                    tex = sheet && sheet.textures ? sheet.textures[spec.frameName] || null : null;
+                } else {
+                    const frames = sheet && sheet.animations && sheet.animations[spec.key];
+                    if (frames && frames[spec.frame || 0]) tex = frames[spec.frame || 0];
+                }
             } else if (images[spec.key] && images[spec.key].texture) {
                 tex = images[spec.key].texture;
             }

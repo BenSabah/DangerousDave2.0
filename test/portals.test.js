@@ -84,9 +84,15 @@ const MyModel = require(path.join(repoRoot, 'src/game/myModel.js')).default;
 const tex = { width: 16, height: 16 };
 const resources = {
     images: {
-        daveStand: { texture: tex },
-        daveWalk_0: { texture: tex },
-        daveWalk_1: { texture: tex },
+        dave: {
+            spritesheet: {
+                textures: {
+                    'dave_stand.png': tex,
+                    'dave_walk_0.png': tex,
+                    'dave_walk_1.png': tex,
+                },
+            },
+        },
         door: { texture: tex },
         blank: { texture: tex },
         trophy: { spritesheet: { animations: { trophy: [tex] } } },

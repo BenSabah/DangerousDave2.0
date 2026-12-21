@@ -125,9 +125,15 @@ const tex135 = { width: 135, height: 16 };
 const texJetBar = { width: 144, height: 15 };
 const texJetPiece = { width: 2, height: 4 };
 const images = {
-    daveStand: { texture: tex16 },
-    daveWalk_0: { texture: tex16 },
-    daveWalk_1: { texture: tex16 },
+    dave: {
+        spritesheet: {
+            textures: {
+                'dave_stand.png': tex16,
+                'dave_walk_0.png': tex16,
+                'dave_walk_1.png': tex16,
+            },
+        },
+    },
     lifeFace: { texture: tex16 },
     headerScore: { texture: tex48 },
     headerColon: { texture: tex16 },
