@@ -227,7 +227,7 @@ export default class CheatScreen extends OptionDialog {
         this.renderOptionGrid({
             innerCols: 36,
             innerRows: 18,
-            titleText: 'CHEATS SCREEN',
+            titleText: 'GAME CHEATS:',
             rows: this.getRows(),
             footerLines: ['ARROWS: MOVE   0-9: POINTS', 'SPACE: SELECT   ESC: CANCEL'],
             statusY: 142,
