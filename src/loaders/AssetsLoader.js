@@ -1,5 +1,5 @@
 import * as PIXI from 'pixi.js';
-import { images, Resources } from '../config/resources';
+import { images, Resources, expandAtlasResources } from '../config/resources';
 
 export default class AssetsLoader {
     load() {
@@ -8,7 +8,7 @@ export default class AssetsLoader {
                 .add(images)
                 .on('progress', this.loadingProgress.bind(this))
                 .load(event => {
-                    Resources.images = event.resources;
+                    Resources.images = expandAtlasResources(event.resources);
                     resolve();
                 });
         });

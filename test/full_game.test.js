@@ -190,10 +190,13 @@ function loadEsModule(absPath) {
 mockEnv();
 
 const resourcesMod = loadEsModule(path.join(repoRoot, 'src/config/resources.js'));
-const { images } = resourcesMod;
+const { images, expandAtlasResources } = resourcesMod;
+const { decodePngToRgba } = require(path.join(repoRoot, 'scripts/optimizeImages'));
+const { parsePngChunks, readTextKeyword } = require(path.join(repoRoot, 'scripts/stampImageComments'));
 
-// 1. Check all asset files in resources.js exist on disk
-const mockResImages = {};
+// 1. Check unified atlas resource in resources.js exists on disk and expand via real loader helper
+assert.strictEqual(images.length, 1, 'Expected single unified spritesheet entry in resources.js');
+const rawMockResources = {};
 for (const entry of images) {
     const rel = entry.url.replace(/^\.\//, '');
     const full = path.join(repoRoot, rel);
@@ -201,29 +204,67 @@ for (const entry of images) {
     if (rel.endsWith('.json')) {
         const sheetJson = JSON.parse(fs.readFileSync(full, 'utf8'));
         const sheetImg = sheetJson.meta && sheetJson.meta.image;
-        if (sheetImg) {
-            const imgPath = path.join(path.dirname(full), sheetImg);
-            assert(fs.existsSync(imgPath), `Missing spritesheet image: ${imgPath}`);
-        }
+        assert(sheetImg, `Missing meta.image in ${full}`);
+        const imgPath = path.join(path.dirname(full), sheetImg);
+        assert(fs.existsSync(imgPath), `Missing spritesheet image: ${imgPath}`);
+        const imgBuf = fs.readFileSync(imgPath);
+        const chunks = parsePngChunks(imgBuf);
+        const hasComment = chunks && chunks.some(c => {
+            if (c.type !== 'tEXt') return false;
+            const parsed = readTextKeyword(c.data);
+            return parsed && parsed.keyword === 'Comment' && parsed.text === 'Recreated by BenSabah';
+        });
+        assert(hasComment, `Missing PNG Comment metadata in ${imgPath}`);
+        const decoded = decodePngToRgba(imgBuf);
+        const covered = new Uint8Array(decoded.width * decoded.height);
         const textures = {};
         if (sheetJson.frames) {
             for (const [frameKey, frameDef] of Object.entries(sheetJson.frames)) {
-                const size = frameDef.sourceSize || frameDef.frame || { w: 16, h: 16 };
+                const f = frameDef.frame;
+                assert(
+                    f && f.w > 0 && f.h > 0 && f.x >= 0 && f.y >= 0 && f.x + f.w <= decoded.width && f.y + f.h <= decoded.height,
+                    `Frame out of bounds: ${frameKey}`
+                );
+                for (let ry = f.y; ry < f.y + f.h; ry++) {
+                    for (let rx = f.x; rx < f.x + f.w; rx++) {
+                        covered[ry * decoded.width + rx] = 1;
+                    }
+                }
+                const size = frameDef.sourceSize || f;
                 textures[frameKey] = { width: size.w, height: size.h, _name: frameKey };
             }
         }
-        mockResImages[entry.name] = {
+        let nonFrameColoredPixels = 0;
+        for (let i = 0; i < covered.length; i++) {
+            if (!covered[i] && decoded.rgba[i * 4 + 3] > 0 && (decoded.rgba[i * 4] || decoded.rgba[i * 4 + 1] || decoded.rgba[i * 4 + 2])) {
+                nonFrameColoredPixels++;
+            }
+        }
+        assert(nonFrameColoredPixels > 50, 'Expected visible text banner outside frame bounds in sprites.png');
+        const animations = {};
+        if (sheetJson.animations) {
+            for (const [animName, frameNames] of Object.entries(sheetJson.animations)) {
+                animations[animName] = frameNames.map(
+                    name => textures[name] || { width: 16, height: 16, _name: name }
+                );
+            }
+        } else {
+            animations[entry.name] = [{ width: 16, height: 16 }];
+        }
+        rawMockResources[entry.name] = {
             spritesheet: {
-                animations: { [entry.name]: [{ width: 16, height: 16 }] },
+                data: sheetJson,
+                animations,
                 textures,
             },
         };
     } else {
-        mockResImages[entry.name] = {
+        rawMockResources[entry.name] = {
             texture: { width: 16, height: 16, _name: entry.name },
         };
     }
 }
+const mockResImages = expandAtlasResources(rawMockResources);
 const mockResources = { images: mockResImages };
 
 const { BLOCKS, LEVELS } = loadEsModule(path.join(repoRoot, 'src/game/Constants.js'));
@@ -382,9 +423,14 @@ async function runTests() {
     assert.strictEqual(flipLeaf.blockSprite.scale.x, -1, 'mirroredHor should negate scale.x');
     assert.strictEqual(flipLeaf.blockSprite.scale.y, -1, 'mirroredVer should negate scale.y');
     assert(
-        ['title_dave', 'explosion', 'dave_jetpack', 'enemy_bullet', 'spider', 'purple_sun', 'red_sun', 'green_baton', 'ufo', 'orange_saucer', 'green_orb', 'silver_crescent'].every(
+        ['title_dave', 'explosion', 'enemy_bullet', 'spider', 'purple_sun', 'red_sun', 'green_baton', 'ufo', 'orange_saucer', 'green_orb', 'silver_crescent'].every(
             k => mockResImages[k] && mockResImages[k].spritesheet && mockResImages[k].spritesheet.animations[k]
-        ),
+        ) &&
+            mockResImages.dave &&
+            mockResImages.dave.spritesheet &&
+            ['dave_walk', 'dave_climb', 'dave_jetpack'].every(
+                a => Array.isArray(mockResImages.dave.spritesheet.animations[a]) && mockResImages.dave.spritesheet.animations[a].length > 0
+            ),
         'All repeated animations should be single spritesheets'
     );
     const Bullet = loadEsModule(path.join(repoRoot, 'src/game/entities/Bullet.js')).default;
