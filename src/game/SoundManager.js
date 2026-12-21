@@ -25,7 +25,7 @@ export default class SoundManager {
             if (typeof this.model.onSoundChange === 'function') {
                 this.unsubscribers.push(
                     this.model.onSoundChange(enabled => {
-                        if (!enabled) this.stop();
+                        if (!enabled) this.suspend();
                     })
                 );
             }
@@ -170,6 +170,16 @@ export default class SoundManager {
         this.osc.frequency.cancelScheduledValues(now);
         this.gain.gain.cancelScheduledValues(now);
         this.gain.gain.setValueAtTime(0, now);
+    }
+
+    /**
+     * Stops playback and suspends the AudioContext so mobile hardware sleeps when idle or muted.
+     */
+    suspend() {
+        this.stop();
+        if (this.ctx && this.ctx.state !== 'suspended' && typeof this.ctx.suspend === 'function') {
+            this.ctx.suspend().catch(() => {});
+        }
     }
 
     playHitWall() {

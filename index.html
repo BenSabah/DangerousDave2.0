@@ -132,8 +132,21 @@
             font-weight: 700;
         }
 
+        body.is-mobile::before {
+            display: none;
+        }
+
+        body.is-mobile {
+            background-blend-mode: normal;
+        }
+
         body.is-mobile .controls-strip {
             display: none;
+        }
+
+        body.is-mobile .cabinet-bezel,
+        body.is-mobile .screen-recess {
+            box-shadow: none;
         }
 
         body.is-mobile .stage-shell {

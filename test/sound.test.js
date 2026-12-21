@@ -41,6 +41,11 @@ global.window = {
             return fakeTime;
         }
         resume() {
+            this.state = 'running';
+            return Promise.resolve();
+        }
+        suspend() {
+            this.state = 'suspended';
             return Promise.resolve();
         }
         close() {
@@ -114,9 +119,10 @@ sound.stop();
 assert.strictEqual(sound.getActiveSoundId(), null);
 assert.strictEqual(sound.playOuch(), true, 'OUCH! (prio 0) should play after stop()');
 
-// 5. Disabling sound on model immediately stops active playback
+// 5. Disabling sound on model immediately stops active playback and suspends context
 model.setSoundEnabled(false);
 assert.strictEqual(sound.getActiveSoundId(), null, 'Muting model should stop active sound');
+assert.strictEqual(sound.ctx.state, 'suspended', 'Muting model should suspend AudioContext');
 assert.strictEqual(sound.playJump(), false, 'Muted SoundManager should not start playback');
 
 // 6. Extra life at 20,000 points triggers GotSomethng (SOUND_IDS.GOT_SOMETHING)
@@ -124,6 +130,7 @@ model.setSoundEnabled(true);
 sound.stop();
 model.setLives(2);
 model.addScore(20000);
+assert.strictEqual(sound.ctx.state, 'running', 'Playing after suspend should resume AudioContext');
 assert.strictEqual(model.getLives(), 3, 'Crossing 20000 points should award 1 life');
 assert.strictEqual(sound.getActiveSoundId(), SOUND_IDS.GOT_SOMETHING, 'Extra life should trigger ID 12 GotSomethng');
 

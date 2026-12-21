@@ -10,14 +10,18 @@ const stageHeight = appConfig.APP_HEIGHT * appConfig.SIZE_FACTOR;
 
 const appContainer = new PIXI.Container();
 PIXI.settings.SCALE_MODE = PIXI.SCALE_MODES.NEAREST;
+PIXI.settings.MIPMAP_TEXTURES = PIXI.MIPMAP_MODES.OFF;
 appContainer.scale.set(appConfig.SIZE_FACTOR);
 
 const app = new PIXI.Application({
     width: stageWidth,
     height: stageHeight,
     backgroundColor: appConfig.BACKGROUND_COLOR,
+    antialias: false,
+    powerPreference: 'low-power',
 });
 app.stage.sortableChildren = true;
+app.ticker.maxFPS = 60;
 app.ticker.add(delta => gameLoop(delta));
 document.getElementById('app').appendChild(app.view);
 
@@ -33,7 +37,20 @@ const initializer = new Initializer(appContainer, app, model, {
 
 const Keyboard = require('pixi.js-keyboard');
 
+const onVisibilityChange = () => {
+    if (document.hidden) {
+        Keyboard.clear();
+        mobileControls.reset();
+        sound.suspend();
+        app.stop();
+    } else {
+        app.start();
+    }
+};
+document.addEventListener('visibilitychange', onVisibilityChange);
+
 window.addEventListener('beforeunload', () => {
+    document.removeEventListener('visibilitychange', onVisibilityChange);
     mobileControls.destroy();
     sound.destroy();
 });
@@ -155,12 +172,18 @@ function play(delta) {
     const dialogHandled = processMobileDirections(dirs, mobileInput);
 
     if (model.isPaused()) {
-        sound.stop();
+        if (app.ticker.maxFPS !== 15) {
+            app.ticker.maxFPS = 15;
+        }
+        sound.suspend();
         Keyboard.clear();
         if (!dialogHandled) {
             mobileControls.resetJoystick();
         }
         return;
+    }
+    if (app.ticker.maxFPS !== 60) {
+        app.ticker.maxFPS = 60;
     }
 
     if (overlayScreen) {
