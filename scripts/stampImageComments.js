@@ -108,28 +108,107 @@ function ensurePngComment(filePath, commentText = COMMENT_TEXT) {
     return true;
 }
 
-function collectPngFiles(dir, out = []) {
+function buildJpegCommentSegment(commentText) {
+    const textBuf = Buffer.from(commentText, 'latin1');
+    const len = 2 + textBuf.length;
+    const seg = Buffer.alloc(4 + textBuf.length);
+    seg[0] = 0xff;
+    seg[1] = 0xfe;
+    seg.writeUInt16BE(len, 2);
+    textBuf.copy(seg, 4);
+    return seg;
+}
+
+/**
+ * Ensures a JPEG file contains a standard COM (0xFF 0xFE) comment segment with `commentText`.
+ * Returns true if the file was modified, false if already up to date.
+ */
+function ensureJpegComment(filePath, commentText = COMMENT_TEXT) {
+    const buf = fs.readFileSync(filePath);
+    if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) {
+        throw new Error(`Invalid JPEG structure: ${filePath}`);
+    }
+
+    const expectedPayload = Buffer.from(commentText, 'latin1');
+    const existingComments = [];
+    const keptParts = [buf.slice(0, 2)]; // SOI (0xFF 0xD8)
+    let offset = 2;
+    let tailStart = buf.length;
+
+    while (offset + 1 < buf.length) {
+        if (buf[offset] !== 0xff) {
+            throw new Error(`Corrupt JPEG marker at ${offset}: ${filePath}`);
+        }
+        while (offset < buf.length && buf[offset] === 0xff) {
+            offset += 1;
+        }
+        if (offset >= buf.length) break;
+        const marker = buf[offset];
+        offset += 1;
+
+        if (marker === 0xd9 || marker === 0xda) {
+            tailStart = offset - 2;
+            break;
+        }
+        if (marker === 0x00 || (marker >= 0xd0 && marker <= 0xd7)) {
+            continue;
+        }
+        if (offset + 2 > buf.length) {
+            throw new Error(`Truncated JPEG segment at ${offset}: ${filePath}`);
+        }
+        const segLen = buf.readUInt16BE(offset);
+        const segEnd = offset + segLen;
+        if (segLen < 2 || segEnd > buf.length) {
+            throw new Error(`Invalid JPEG segment length at ${offset}: ${filePath}`);
+        }
+        if (marker === 0xfe) {
+            existingComments.push(buf.slice(offset + 2, segEnd));
+        } else {
+            keptParts.push(Buffer.from([0xff, marker]), buf.slice(offset, segEnd));
+        }
+        offset = segEnd;
+    }
+
+    if (existingComments.length === 1 && existingComments[0].equals(expectedPayload)) {
+        return false;
+    }
+
+    keptParts.push(buildJpegCommentSegment(commentText), buf.slice(tailStart));
+    fs.writeFileSync(filePath, Buffer.concat(keptParts));
+    return true;
+}
+
+function collectImageFiles(dir, extensions = ['.png'], out = []) {
+    const extSet = new Set(extensions.map(e => e.toLowerCase()));
     const entries = fs.readdirSync(dir, { withFileTypes: true });
     entries.sort((a, b) => a.name.localeCompare(b.name));
     for (const entry of entries) {
         if (SKIP_DIRS.has(entry.name)) continue;
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) {
-            collectPngFiles(full, out);
-        } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.png')) {
+            collectImageFiles(full, extensions, out);
+        } else if (entry.isFile() && extSet.has(path.extname(entry.name).toLowerCase())) {
             out.push(full);
         }
     }
     return out;
 }
 
+function collectPngFiles(dir, out = []) {
+    return collectImageFiles(dir, ['.png'], out);
+}
+
 function stampAllImages(rootDir = path.resolve(__dirname, '..'), commentText = COMMENT_TEXT) {
-    const files = collectPngFiles(rootDir);
+    const files = collectImageFiles(rootDir, ['.png', '.jpg', '.jpeg']);
     const updated = [];
     const unchanged = [];
     for (const filePath of files) {
         const rel = path.relative(rootDir, filePath).replace(/\\/g, '/');
-        if (ensurePngComment(filePath, commentText)) {
+        const ext = path.extname(filePath).toLowerCase();
+        const changed = ext === '.png'
+            ? ensurePngComment(filePath, commentText)
+            : ensureJpegComment(filePath, commentText);
+        if (changed) {
             updated.push(rel);
         } else {
             unchanged.push(rel);
@@ -140,7 +219,7 @@ function stampAllImages(rootDir = path.resolve(__dirname, '..'), commentText = C
 
 if (require.main === module) {
     const result = stampAllImages();
-    console.log(`Checked ${result.total} PNG images (${result.updated.length} updated, ${result.unchanged.length} unchanged).`);
+    console.log(`Checked ${result.total} images (${result.updated.length} updated, ${result.unchanged.length} unchanged).`);
     for (const rel of result.updated) {
         console.log(`  UPDATED: ${rel}`);
     }
@@ -154,6 +233,8 @@ module.exports = {
     parsePngChunks,
     readTextKeyword,
     ensurePngComment,
+    ensureJpegComment,
+    collectImageFiles,
     collectPngFiles,
     stampAllImages,
 };
