@@ -3,7 +3,7 @@ import * as PIXI from 'pixi.js';
 const STEP_INTERVAL = 7;
 
 /**
- * Patrol enemy for levels 3-10 following Davboy.EXE path deltas and firing projectiles.
+ * Patrol enemy path deltas and firing projectiles.
  */
 export default class Enemy extends PIXI.Container {
     constructor(resources, spawn, path, slotIndex) {
@@ -19,6 +19,12 @@ export default class Enemy extends PIXI.Container {
         this.enemyHeight = spawn.height || 16;
         this.alive = true;
         this.stepTimer = 0;
+        this._hitboxOut = {
+            x: 0,
+            y: 0,
+            width: Math.max(8, this.enemyWidth - 2),
+            height: Math.max(6, this.enemyHeight - 2),
+        };
 
         const images = resources && resources.images ? resources.images : {};
         const key = spawn.spritePrefix;
@@ -35,12 +41,9 @@ export default class Enemy extends PIXI.Container {
     }
 
     getHitbox() {
-        return {
-            x: this.x + 1,
-            y: this.y + 1,
-            width: Math.max(8, this.enemyWidth - 2),
-            height: Math.max(6, this.enemyHeight - 2),
-        };
+        this._hitboxOut.x = this.x + 1;
+        this._hitboxOut.y = this.y + 1;
+        return this._hitboxOut;
     }
 
     isOnScreen(viewMinX, viewMaxX) {

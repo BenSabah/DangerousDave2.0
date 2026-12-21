@@ -57,26 +57,42 @@ export default class BitmapText extends PIXI.Container {
         if (normalized === this.currentText) return;
 
         this.currentText = normalized;
-        Utils.clearContainer(this);
 
         const cfg = FONT_CONFIG[this.fontName];
         const images = this.resources && this.resources.images ? this.resources.images : null;
         const fontRes = images && images[cfg.sheetKey];
         const textures = fontRes && fontRes.spritesheet ? fontRes.spritesheet.textures : null;
+        if (!textures) {
+            Utils.clearContainer(this);
+            this.textWidth = normalized.length * cfg.width;
+            return;
+        }
+
         const spaceKey = cfg.glyphs[' '];
-        const spaceTex = (spaceKey && textures && textures[spaceKey]) || null;
+        const spaceTex = (spaceKey && textures[spaceKey]) || null;
+        let childIdx = 0;
+
         for (let i = 0; i < normalized.length; i++) {
             const char = normalized[i];
             const glyphKey = cfg.glyphs[char];
-            const texture = (glyphKey && textures && textures[glyphKey]) || spaceTex;
+            const texture = (glyphKey && textures[glyphKey]) || spaceTex;
+            if (!texture) continue;
 
-            if (texture) {
-                const sprite = new PIXI.Sprite(texture);
-                sprite.tint = this.tint;
-                const offsetX = cfg.offsets[char] || 0;
-                sprite.position.set(i * cfg.width + offsetX, 0);
+            const offsetX = cfg.offsets[char] || 0;
+            let sprite = this.children[childIdx];
+            if (!sprite) {
+                sprite = new PIXI.Sprite(texture);
                 this.addChild(sprite);
+            } else {
+                sprite.texture = texture;
             }
+            sprite.tint = this.tint;
+            sprite.position.set(i * cfg.width + offsetX, 0);
+            childIdx++;
+        }
+
+        while (this.children.length > childIdx) {
+            Utils.destroyChild(this, this.children[this.children.length - 1]);
         }
 
         this.textWidth = normalized.length * cfg.width;

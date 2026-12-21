@@ -23,7 +23,7 @@ export default class Utils {
 
     static destroyChild(parent, child) {
         if (!child) return null;
-        if (parent && child.parent === parent && typeof parent.removeChild === 'function') {
+        if (parent && (!child.parent || child.parent === parent) && typeof parent.removeChild === 'function') {
             parent.removeChild(child);
         } else if (child.parent && typeof child.parent.removeChild === 'function') {
             child.parent.removeChild(child);
@@ -46,13 +46,20 @@ export default class Utils {
         };
     }
 
-    static getOverlappingGridBounds(box, blockSize, originX, originY, rows, cols) {
+    static getOverlappingGridBounds(box, blockSize, originX, originY, rows, cols, out = null) {
         if (!box || rows <= 0 || cols <= 0) return null;
         const minCol = Math.max(0, Math.floor((box.x - originX) / blockSize));
         const maxCol = Math.min(cols - 1, Math.floor((box.x + box.width - originX) / blockSize));
         const minRow = Math.max(0, Math.floor((box.y - originY) / blockSize));
         const maxRow = Math.min(rows - 1, Math.floor((box.y + box.height - originY) / blockSize));
         if (minCol > maxCol || minRow > maxRow) return null;
+        if (out) {
+            out.minRow = minRow;
+            out.maxRow = maxRow;
+            out.minCol = minCol;
+            out.maxCol = maxCol;
+            return out;
+        }
         return { minRow, maxRow, minCol, maxCol };
     }
 }

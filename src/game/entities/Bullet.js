@@ -18,6 +18,13 @@ export default class Bullet extends PIXI.Container {
         const isEnemy = this.owner === 'enemy';
         const animKey = isEnemy ? 'enemy_bullet' : 'missle';
         this.bulletWidth = isEnemy ? 20 : 12;
+        this._hitboxOut = {
+            x: 0,
+            y: 0,
+            width: isEnemy ? 16 : 10,
+            height: 3,
+        };
+        this._tileScratch = [];
 
         const images = resources && resources.images ? resources.images : {};
         if (isEnemy) {
@@ -41,12 +48,9 @@ export default class Bullet extends PIXI.Container {
     }
 
     getHitbox() {
-        return {
-            x: this.x + (this.owner === 'enemy' ? 2 : 1),
-            y: this.y,
-            width: this.owner === 'enemy' ? 16 : 10,
-            height: 3,
-        };
+        this._hitboxOut.x = this.x + (this.owner === 'enemy' ? 2 : 1);
+        this._hitboxOut.y = this.y;
+        return this._hitboxOut;
     }
 
     update(dt, collidablesOrLevel, viewMinX, viewMaxX) {
@@ -60,7 +64,7 @@ export default class Bullet extends PIXI.Container {
 
         const box = this.getHitbox();
         if (collidablesOrLevel && typeof collidablesOrLevel.getTilesInBox === 'function') {
-            const nearby = collidablesOrLevel.getTilesInBox(box);
+            const nearby = collidablesOrLevel.getTilesInBox(box, this._tileScratch);
             for (let i = 0; i < nearby.length; i++) {
                 const tile = nearby[i];
                 if (tile.collidable && Utils.rectsOverlap(box, tile.getHitbox())) {

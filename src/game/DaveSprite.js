@@ -5,14 +5,12 @@ import { blockSize, isDebugMode } from './Constants';
 const SPRITE_WIDTH = 16;
 const SPRITE_HEIGHT = 16;
 
-const DAVBOY_TICKS_PER_60FPS_FRAME = 72 / 60; // 1.2 ticks/frame => ground 2px/3ticks = 3 blocks/sec, air 1px/tick = 4.5 blocks/sec
-// Davboy.EXE (0x3fda, 0x15a0): 60 bar segments, 1 segment depleted per 15 jetpack flight ticks
+const TICKS_PER_60FPS_FRAME = 72 / 60;
 const JETPACK_FUEL_PER_TICK = 100 / (60 * 15);
 const DEATH_BLINK_INTERVAL = 8;
 const DEATH_BLINK_TOGGLES = 8;
 const DEATH_DURATION_FRAMES = DEATH_BLINK_INTERVAL * DEATH_BLINK_TOGGLES;
 
-// Original Davboy.EXE input direction codes ([0x57e2])
 const DIR = {
     UP: 0,
     UP_RIGHT: 1,
@@ -25,7 +23,7 @@ const DIR = {
     NONE: 8,
 };
 
-// Original Davboy.EXE jump vertical velocity table (DS:0x00BA), stepped every 2 Davboy ticks.
+// Original jump vertical velocity table, stepped every 2 ticks.
 const JUMP_CURVE = [
     -3,
     -2,
@@ -109,13 +107,17 @@ export default class DaveSprite extends PIXI.Container {
             jetpack: jetpackFrames,
         };
 
-        // Used for entity/collectable/portal overlap checks (Davboy entity box is [0..13) x [0..16))
+        // Used for entity/collectable/portal overlap checks (entity box is [0..13) x [0..16))
         this.hitbox = {
             offsetX: 2,
             offsetY: 1,
             width: 11,
             height: SPRITE_HEIGHT - 1,
         };
+        this._hitboxOut = { x: 0, y: 0, width: this.hitbox.width, height: this.hitbox.height };
+        this._interactBoxOut = { x: 0, y: 0, width: blockSize * 2 - 2, height: blockSize * 2 - 2 };
+        this._harmfulBoxOut = { x: 0, y: 0, width: 9, height: SPRITE_HEIGHT - 2 };
+        this._collectTileScratch = [];
 
         this.vx = 0;
         this.vy = 0;
@@ -157,33 +159,24 @@ export default class DaveSprite extends PIXI.Container {
     }
 
     getHitbox() {
-        return {
-            x: this.x + this.hitbox.offsetX,
-            y: this.y + this.hitbox.offsetY,
-            width: this.hitbox.width,
-            height: this.hitbox.height,
-        };
+        this._hitboxOut.x = this.x + this.hitbox.offsetX;
+        this._hitboxOut.y = this.y + this.hitbox.offsetY;
+        return this._hitboxOut;
     }
 
     getInteractionBox() {
-        // Matches Davboy.EXE 0x3e05..0x3e6a: checks the 2x2 tile grid cells starting at (floor(x/16), floor(y/16)).
+        // checks the 2x2 tile grid cells starting at (floor(x/16), floor(y/16)).
         const gridX = Math.floor(this.x / blockSize) * blockSize;
         const gridY = Math.floor(this.y / blockSize) * blockSize;
-        return {
-            x: gridX + 1,
-            y: gridY + 1,
-            width: blockSize * 2 - 2,
-            height: blockSize * 2 - 2,
-        };
+        this._interactBoxOut.x = gridX + 1;
+        this._interactBoxOut.y = gridY + 1;
+        return this._interactBoxOut;
     }
 
     getHarmfulBox() {
-        return {
-            x: this.x + 2,
-            y: this.y + 1,
-            width: 9,
-            height: SPRITE_HEIGHT - 2,
-        };
+        this._harmfulBoxOut.x = this.x + 2;
+        this._harmfulBoxOut.y = this.y + 1;
+        return this._harmfulBoxOut;
     }
 
     encodeInputDir(input) {
@@ -328,7 +321,7 @@ export default class DaveSprite extends PIXI.Container {
         }
 
         const dir = this.encodeInputDir(input);
-        this.tickAccumulator += totalDelta * DAVBOY_TICKS_PER_60FPS_FRAME;
+        this.tickAccumulator += totalDelta * TICKS_PER_60FPS_FRAME;
         let ticksToRun = Math.floor(this.tickAccumulator);
         this.tickAccumulator -= ticksToRun;
 
@@ -340,7 +333,7 @@ export default class DaveSprite extends PIXI.Container {
 
         while (ticksToRun > 0) {
             ticksToRun--;
-            const died = this.stepDavboyTick(dir, level, allowWarpTopExit, sound);
+            const died = this.stepPhysicsTick(dir, level, allowWarpTopExit, sound);
             if (died || this.isDying) return;
             if (this.checkInteractions(level, sound)) return;
             if (level && typeof level.isCameraPanning === 'function' && level.isCameraPanning()) {
@@ -365,7 +358,7 @@ export default class DaveSprite extends PIXI.Container {
         return false;
     }
 
-    stepDavboyTick(dir, level, allowWarpTopExit, sound) {
+    stepPhysicsTick(dir, level, allowWarpTopExit, sound) {
         if (this.jetpackActive) {
             return this.stepJetpackTick(dir, level, allowWarpTopExit, sound);
         }
@@ -431,7 +424,7 @@ export default class DaveSprite extends PIXI.Container {
         const harmFootX = isRight ? 9 : 2;
         const reverseDir = isRight ? DIR.LEFT : DIR.RIGHT;
 
-        // 0x1b96 / 0x1cf8: quick turnaround step when reversing direction
+        // quick turnaround step when reversing direction
         if (this.prevInputDir === reverseDir && this.probeCollision(level, turnProbeX, 0) === 0) {
             this.x += 2 * sign;
         }
@@ -534,7 +527,7 @@ export default class DaveSprite extends PIXI.Container {
 
     stepGroundTick(dir, level, allowWarpTopExit, sound) {
         if (dir === DIR.UP) {
-            // 0x1e61: check climbable tile 2px above head center
+            // check climbable tile 2px above head center
             if (this.probeClimbable(level, 6, -2)) {
                 this.vx = 0;
                 this.vy = 0;
@@ -603,7 +596,7 @@ export default class DaveSprite extends PIXI.Container {
             return this.triggerHarmfulDeath(level, sound);
         }
 
-        // Landed on solid surface (`0x20d4`): snap Y to 16px tile boundary
+        // Landed on solid surface snap Y to 16px tile boundary
         this.isFalling = false;
         this.onGround = true;
         this.y = Math.floor((this.y + 1) / blockSize) * blockSize;
@@ -712,7 +705,7 @@ export default class DaveSprite extends PIXI.Container {
                 this.poseState = 'climb';
                 if (sound) sound.playWalk();
             } else {
-                // Top of climbable reached: jump upward out onto ledge (`0x25bb`)
+                // Top of climbable reached: jump upward out onto ledge
                 this.isClimbing = false;
                 this.isJumping = true;
                 this.jumpCurveIndex = 0;
@@ -817,7 +810,14 @@ export default class DaveSprite extends PIXI.Container {
     }
 
     canExitTopForWarp(level) {
-        if (!level || !level.getWarpConfig()) {
+        if (!level) {
+            return false;
+        }
+        const top = level.gameBounds ? level.gameBounds.top : blockSize;
+        if (this.y > top + 8) {
+            return false;
+        }
+        if (!level.getWarpConfig()) {
             return false;
         }
         if (level.model && level.model.hasUsedWarp(level.model.getLevel())) {
@@ -869,18 +869,21 @@ export default class DaveSprite extends PIXI.Container {
         const daveBox = this.getInteractionBox();
         const candidates =
             typeof level.getTilesInBox === 'function' && level.tileGrid && level.tileGrid.length
-                ? level.getTilesInBox(daveBox)
+                ? level.getTilesInBox(daveBox, this._collectTileScratch)
                 : collectables;
-        const collected = [];
+        let collected = null;
         for (let i = 0; i < candidates.length; i++) {
             const tile = candidates[i];
             if (tile.collectable && !tile.portal && Utils.rectsOverlap(daveBox, tile.getHitbox())) {
+                if (!collected) collected = [];
                 collected.push(tile);
             }
         }
 
-        for (let i = 0; i < collected.length; i++) {
-            level.collectBlock(collected[i]);
+        if (collected) {
+            for (let i = 0; i < collected.length; i++) {
+                level.collectBlock(collected[i]);
+            }
         }
     }
 

@@ -375,4 +375,34 @@ const resources = {
     header.destroy();
 }
 
+// 9. BitmapText.setText & Header.updateLives reuse existing Sprite instances in place
+{
+    const bt = new BitmapText(resources, 'AAA', { font: 'white' });
+    const firstChild = bt.children[0];
+    bt.setText('A ');
+    assert.strictEqual(bt.children.length, 2, 'Shrinking text trims extra sprite children');
+    assert.strictEqual(bt.children[0], firstChild, 'BitmapText.setText reuses existing glyph sprites in place');
+    assert.strictEqual(bt.children[1].texture, texSpace);
+
+    const texLife = { width: 16, height: 16 };
+    const lifeRes = {
+        images: {
+            ...resources.images,
+            lifeFace: { texture: texLife },
+        },
+    };
+    const model = new MyModel();
+    model.setLives(1);
+    const hdr = new Header(model, { x: 0, y: 0, width: 20, height: 1 }, lifeRes, null);
+    const firstLifeSprite = hdr.livesContainer.children[0];
+    model.setLives(3);
+    assert.strictEqual(hdr.livesContainer.children.length, 3);
+    assert.strictEqual(hdr.livesContainer.children[0], firstLifeSprite, 'Header.updateLives reuses pooled icon sprites');
+    model.setLives(1);
+    assert.strictEqual(hdr.livesContainer.children.length, 1);
+    assert.strictEqual(hdr.livesContainer.children[0], firstLifeSprite);
+    assert.strictEqual(firstLifeSprite.destroyed, false, 'Detached pooled life sprites must not be destroyed');
+    hdr.destroy();
+}
+
 console.log('ALL OPTIMIZATION & UI UNIT TESTS PASSED!');

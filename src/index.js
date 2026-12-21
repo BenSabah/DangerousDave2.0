@@ -124,6 +124,17 @@ function processMobileDirections(dirs, mobileInput) {
     return false;
 }
 
+const mobileActionAvailability = { shoot: true, jetpack: true };
+const frameInput = {
+    left: false,
+    right: false,
+    up: false,
+    down: false,
+    jumpPressed: false,
+    shootJustPressed: false,
+    jetpackJustPressed: false,
+};
+
 function play(delta) {
     const levelManager = model.getLevelManager();
     const overlayScreen = levelManager ? levelManager.getActiveOverlayScreen() : null;
@@ -132,12 +143,11 @@ function play(delta) {
             (initializer.controlPanel && initializer.controlPanel.isOpen())
     );
     const inOverlayScreen = Boolean(overlayScreen);
-    mobileControls.setActionAvailability({
-        shoot: inDialog || inOverlayScreen || Boolean(model.getHasGun()),
-        jetpack:
-            inOverlayScreen ||
-            (!inDialog && Boolean(model.getHasJetpack() && (model.getJetpackFuel() > 0 || model.isInfiniteJetpack()))),
-    });
+    mobileActionAvailability.shoot = inDialog || inOverlayScreen || Boolean(model.getHasGun());
+    mobileActionAvailability.jetpack =
+        inOverlayScreen ||
+        (!inDialog && Boolean(model.getHasJetpack() && (model.getJetpackFuel() > 0 || model.isInfiniteJetpack())));
+    mobileControls.setActionAvailability(mobileActionAvailability);
 
     const dirs = mobileControls.consumeDirectionPresses();
     const mobileInput = mobileControls.getInputState();
@@ -164,19 +174,17 @@ function play(delta) {
     const level = model.getCurrentLevel();
     if (!dave || !level) return;
 
-    const input = {
-        left: Keyboard.isKeyDown('ArrowLeft', 'KeyA') || mobileInput.left,
-        right: Keyboard.isKeyDown('ArrowRight', 'KeyD') || mobileInput.right,
-        up: Keyboard.isKeyDown('ArrowUp', 'KeyW') || mobileInput.up,
-        down: Keyboard.isKeyDown('ArrowDown', 'KeyS') || mobileInput.down,
-        jumpPressed: Keyboard.isKeyDown('ArrowUp', 'KeyW', 'Space') || mobileInput.jumpPressed,
-        shootJustPressed:
-            Keyboard.isKeyPressed(model.getShootKey(), 'ControlLeft', 'ControlRight', 'KeyZ', 'KeyF') ||
-            mobileInput.shootJustPressed,
-        jetpackJustPressed:
-            Keyboard.isKeyPressed(model.getJetpackKey(), 'AltLeft', 'AltRight', 'KeyJ', 'KeyE') ||
-            mobileInput.jetpackJustPressed,
-    };
+    frameInput.left = Keyboard.isKeyDown('ArrowLeft', 'KeyA') || mobileInput.left;
+    frameInput.right = Keyboard.isKeyDown('ArrowRight', 'KeyD') || mobileInput.right;
+    frameInput.up = Keyboard.isKeyDown('ArrowUp', 'KeyW') || mobileInput.up;
+    frameInput.down = Keyboard.isKeyDown('ArrowDown', 'KeyS') || mobileInput.down;
+    frameInput.jumpPressed = Keyboard.isKeyDown('ArrowUp', 'KeyW', 'Space') || mobileInput.jumpPressed;
+    frameInput.shootJustPressed =
+        Keyboard.isKeyPressed(model.getShootKey(), 'ControlLeft', 'ControlRight', 'KeyZ', 'KeyF') ||
+        mobileInput.shootJustPressed;
+    frameInput.jetpackJustPressed =
+        Keyboard.isKeyPressed(model.getJetpackKey(), 'AltLeft', 'AltRight', 'KeyJ', 'KeyE') ||
+        mobileInput.jetpackJustPressed;
 
-    level.update(delta, input, sound);
+    level.update(delta, frameInput, sound);
 }

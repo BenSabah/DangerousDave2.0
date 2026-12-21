@@ -119,6 +119,8 @@ export default class MobileControls {
         this.dirChevrons = {};
         this.altButton = null;
         this.ctrlButton = null;
+        this.cachedCanvas = null;
+        this.cachedCanvasRect = null;
 
         this.updateVisibility();
         this.bindGlobalEvents();
@@ -138,8 +140,15 @@ export default class MobileControls {
         }
     }
 
+    invalidateCanvasRect() {
+        this.cachedCanvasRect = null;
+    }
+
     bindGlobalEvents() {
-        const onViewportChange = () => this.updateVisibility();
+        const onViewportChange = () => {
+            this.invalidateCanvasRect();
+            this.updateVisibility();
+        };
         const onBlur = () => this.reset();
         this.addDomListener(this.win, 'resize', onViewportChange, this.globalCleanups);
         this.addDomListener(this.win, 'orientationchange', onViewportChange, this.globalCleanups);
@@ -201,6 +210,8 @@ export default class MobileControls {
         this.dirChevrons = {};
         this.altButton = null;
         this.ctrlButton = null;
+        this.cachedCanvas = null;
+        this.cachedCanvasRect = null;
     }
 
     buildJoystick(parent) {
@@ -438,10 +449,16 @@ export default class MobileControls {
 
     isPointInsideControls(clientX, clientY) {
         if (typeof clientX !== 'number' || typeof clientY !== 'number') return false;
-        const canvas =
-            this.doc && typeof this.doc.querySelector === 'function' ? this.doc.querySelector('canvas') : null;
+        if (!this.cachedCanvas) {
+            this.cachedCanvas =
+                this.doc && typeof this.doc.querySelector === 'function' ? this.doc.querySelector('canvas') : null;
+        }
+        const canvas = this.cachedCanvas;
         if (!canvas || typeof canvas.getBoundingClientRect !== 'function') return false;
-        const rect = canvas.getBoundingClientRect();
+        if (!this.cachedCanvasRect) {
+            this.cachedCanvasRect = canvas.getBoundingClientRect();
+        }
+        const rect = this.cachedCanvasRect;
         if (!rect || rect.width <= 0 || rect.height <= 0) return false;
         const sx = ((clientX - rect.left) / rect.width) * this.stageWidth;
         const sy = ((clientY - rect.top) / rect.height) * this.stageHeight;

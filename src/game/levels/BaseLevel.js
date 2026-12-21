@@ -45,6 +45,9 @@ export default class BaseLevel extends PIXI.Container {
         this.gridOriginY = 0;
         this.gridRows = 0;
         this.gridCols = 0;
+        this._gridBoundsScratch = { minRow: 0, maxRow: 0, minCol: 0, maxCol: 0 };
+        this._portalTileScratch = [];
+        this._harmfulTileScratch = [];
         this.spawnEnemyBullet = (slotId, sx, sy, dir) => {
             const eBullet = new Bullet(this.resources, sx, sy, dir, 'enemy', slotId);
             this.bullets.push(eBullet);
@@ -221,18 +224,26 @@ export default class BaseLevel extends PIXI.Container {
         return this.tileGrid[row][col] || null;
     }
 
-    getTilesInBox(box) {
+    getTilesInBox(box, out = null) {
         const bounds = Utils.getOverlappingGridBounds(
             box,
             blockSize,
             this.gridOriginX,
             this.gridOriginY,
             this.gridRows,
-            this.gridCols
+            this.gridCols,
+            this._gridBoundsScratch
         );
-        if (!bounds) return [];
+        if (!bounds) {
+            if (out) {
+                out.length = 0;
+                return out;
+            }
+            return [];
+        }
 
-        const tiles = [];
+        const tiles = out || [];
+        tiles.length = 0;
         for (let r = bounds.minRow; r <= bounds.maxRow; r++) {
             const row = this.tileGrid[r];
             for (let c = bounds.minCol; c <= bounds.maxCol; c++) {
@@ -247,8 +258,8 @@ export default class BaseLevel extends PIXI.Container {
         if (worldX < this.gameBounds.left || worldX >= this.gameBounds.right) {
             return 1;
         }
-        // Matches Davboy.EXE 0x2a70: y < top (16) and y >= bottom (176) return 0 so falling
-        // through floor holes wraps modulo 256 down through the top of the screen cleanly.
+        // y < top (16) and y >= bottom (176) return 0 so falling through floor holes wraps modulo 256 down through the
+        // top of the screen cleanly.
         if (worldY < this.gameBounds.top || worldY >= this.gameBounds.bottom) {
             return 0;
         }
@@ -322,7 +333,9 @@ export default class BaseLevel extends PIXI.Container {
     checkPortalInteraction(daveBox) {
         if (this.isTransitioning || !this.portalBlocks.length) return false;
 
-        const candidates = this.tileGrid.length ? this.getTilesInBox(daveBox) : this.portalBlocks;
+        const candidates = this.tileGrid.length
+            ? this.getTilesInBox(daveBox, this._portalTileScratch)
+            : this.portalBlocks;
         for (let i = 0; i < candidates.length; i++) {
             const portal = candidates[i];
             if (!portal.portal || !portal.canActivate(this)) continue;
@@ -340,7 +353,9 @@ export default class BaseLevel extends PIXI.Container {
             return false;
         }
 
-        const candidates = this.tileGrid.length ? this.getTilesInBox(daveBox) : this.harmfulBlocks;
+        const candidates = this.tileGrid.length
+            ? this.getTilesInBox(daveBox, this._harmfulTileScratch)
+            : this.harmfulBlocks;
         for (let i = 0; i < candidates.length; i++) {
             const tile = candidates[i];
             if (tile.harmful && Utils.rectsOverlap(daveBox, tile.getHitbox())) {

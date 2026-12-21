@@ -1,4 +1,5 @@
 import { LEVELS } from '../Constants';
+import Utils from '../../Utils';
 import GameStorage from '../GameStorage';
 import GameOverScreen from '../GameOverScreen';
 import MainScreen from '../MainScreen';
@@ -91,38 +92,14 @@ export default class LevelManager {
     }
 
     clearMainScreen() {
-        if (this.mainScreen) {
-            this.appContainer.removeChild(this.mainScreen);
-            if (typeof this.mainScreen.destroy === 'function') {
-                this.mainScreen.destroy({ children: true });
-            }
-            this.mainScreen = null;
-        }
+        this.mainScreen = Utils.destroyChild(this.appContainer, this.mainScreen);
     }
 
     clearScreens() {
         this.clearMainScreen();
-        if (this.warpScreen) {
-            this.appContainer.removeChild(this.warpScreen);
-            if (typeof this.warpScreen.destroy === 'function') {
-                this.warpScreen.destroy({ children: true });
-            }
-            this.warpScreen = null;
-        }
-        if (this.lastScreen) {
-            this.appContainer.removeChild(this.lastScreen);
-            if (typeof this.lastScreen.destroy === 'function') {
-                this.lastScreen.destroy({ children: true });
-            }
-            this.lastScreen = null;
-        }
-        if (this.gameOverScreen) {
-            this.appContainer.removeChild(this.gameOverScreen);
-            if (typeof this.gameOverScreen.destroy === 'function') {
-                this.gameOverScreen.destroy({ children: true });
-            }
-            this.gameOverScreen = null;
-        }
+        this.warpScreen = Utils.destroyChild(this.appContainer, this.warpScreen);
+        this.lastScreen = Utils.destroyChild(this.appContainer, this.lastScreen);
+        this.gameOverScreen = Utils.destroyChild(this.appContainer, this.gameOverScreen);
     }
 
     getActiveOverlayScreen() {
@@ -130,13 +107,7 @@ export default class LevelManager {
     }
 
     clearCurrentLevel() {
-        const previousLevel = this.model.getCurrentLevel();
-        if (previousLevel) {
-            this.appContainer.removeChild(previousLevel);
-            if (typeof previousLevel.destroy === 'function') {
-                previousLevel.destroy({ children: true });
-            }
-        }
+        Utils.destroyChild(this.appContainer, this.model.getCurrentLevel());
         this.model.setCurrentLevel(null);
         this.model.setDave(null);
     }

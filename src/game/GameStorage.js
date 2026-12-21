@@ -75,37 +75,15 @@ export default class GameStorage {
     }
 
     static loadGameData() {
-        if (typeof document === 'undefined' || typeof document.cookie !== 'string') {
-            return { ...DEFAULT_GAME_DATA };
+        const parsed = GameStorage.readJsonCookie(GAME_DATA_COOKIE);
+        if (parsed && typeof parsed === 'object') {
+            return GameStorage.sanitize(parsed);
         }
-
-        const cookies = document.cookie.split(';');
-        const prefix = `${GAME_DATA_COOKIE}=`;
-        for (let i = 0; i < cookies.length; i++) {
-            const entry = cookies[i].trim();
-            if (!entry.startsWith(prefix)) continue;
-
-            try {
-                const decoded = decodeURIComponent(entry.slice(prefix.length));
-                const parsed = JSON.parse(decoded);
-                if (parsed && typeof parsed === 'object') {
-                    return GameStorage.sanitize(parsed);
-                }
-            } catch (err) {
-                return { ...DEFAULT_GAME_DATA };
-            }
-        }
-
         return { ...DEFAULT_GAME_DATA };
     }
 
     static saveGameData(data) {
-        if (typeof document === 'undefined') return;
-
-        const sanitized = GameStorage.sanitize(data);
-        document.cookie = `${GAME_DATA_COOKIE}=${encodeURIComponent(
-            JSON.stringify(sanitized)
-        )}; path=/; max-age=${COOKIE_MAX_AGE_SECONDS}; SameSite=Lax`;
+        GameStorage.writeJsonCookie(GAME_DATA_COOKIE, GameStorage.sanitize(data));
     }
 
     static clearCookie(cookieName) {

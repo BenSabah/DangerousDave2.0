@@ -46,6 +46,12 @@ export default class Block extends PIXI.Container {
         const textureHeight = this.blockSprite.texture.height;
         this.blockWidth = textureWidth;
         this.blockHeight = textureHeight;
+        this._hitboxOut = {
+            x: this.x,
+            y: this.y,
+            width: this.blockWidth,
+            height: this.blockHeight,
+        };
         this.blockSprite.position.set(textureWidth * 0.5, textureHeight * 0.5);
         this.blockSprite.anchor.set(0.5);
 
@@ -78,11 +84,8 @@ export default class Block extends PIXI.Container {
     }
 
     getHitbox() {
-        return {
-            x: this.x,
-            y: this.y,
-            width: this.blockWidth,
-            height: this.blockHeight,
-        };
+        this._hitboxOut.x = this.x;
+        this._hitboxOut.y = this.y;
+        return this._hitboxOut;
     }
 }

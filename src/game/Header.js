@@ -41,6 +41,8 @@ export default class Header extends PIXI.Container {
 
         this.livesContainer = new PIXI.Container();
         this.livesContainer.position.set(LIVES_COL * blockSize, 0);
+        this.livesIconPool = [];
+        this.livesFallbackText = null;
 
         this.topBar.addChild(
             this.scoreLabel,
@@ -324,30 +326,54 @@ export default class Header extends PIXI.Container {
     }
 
     updateLives(lives) {
-        Utils.clearContainer(this.livesContainer);
-
         const isGodMode = Boolean(this.model && this.model.isInvincible());
         const count = isGodMode ? LIVES_SLOTS : Math.max(0, Math.floor(lives));
         const invertFilter = isGodMode ? this.getInvertedLivesFilter() : null;
         this.livesContainer.filters = invertFilter ? [invertFilter] : null;
-        if (count === 0) return;
 
         const images = this.resources && this.resources.images ? this.resources.images : null;
         const lifeTexture = images && images.lifeFace ? images.lifeFace.texture : null;
 
-        if (!lifeTexture) {
-            const fallback = new BitmapText(this.resources, String(count));
-            this.livesContainer.addChild(fallback);
+        if (count === 0 || !lifeTexture) {
+            const keepFallback = count > 0 ? this.livesFallbackText : null;
+            for (let i = this.livesContainer.children.length - 1; i >= 0; i--) {
+                const child = this.livesContainer.children[i];
+                if (child !== keepFallback) {
+                    this.livesContainer.removeChild(child);
+                }
+            }
+            if (count === 0) {
+                this.livesFallbackText = Utils.destroyChild(this.livesContainer, this.livesFallbackText);
+                return;
+            }
+            if (!this.livesFallbackText) {
+                this.livesFallbackText = new BitmapText(this.resources, String(count));
+                this.livesContainer.addChild(this.livesFallbackText);
+            } else {
+                this.livesFallbackText.setText(String(count));
+            }
             return;
         }
+
+        this.livesFallbackText = Utils.destroyChild(this.livesContainer, this.livesFallbackText);
 
         const slotWidth = LIVES_SLOTS * blockSize;
         const step = count <= LIVES_SLOTS ? blockSize : Math.max(6, Math.floor((slotWidth - blockSize) / (count - 1)));
 
+        while (this.livesIconPool.length < count) {
+            this.livesIconPool.push(new PIXI.Sprite(lifeTexture));
+        }
+        const currentCount = this.livesContainer.children.length;
+        for (let i = currentCount; i < count; i++) {
+            this.livesContainer.addChild(this.livesIconPool[i]);
+        }
+        for (let i = currentCount - 1; i >= count; i--) {
+            this.livesContainer.removeChild(this.livesIconPool[i]);
+        }
         for (let i = 0; i < count; i++) {
-            const icon = new PIXI.Sprite(lifeTexture);
+            const icon = this.livesIconPool[i];
+            icon.texture = lifeTexture;
             icon.position.set(i * step, -2);
-            this.livesContainer.addChild(icon);
         }
     }
 
@@ -363,6 +389,15 @@ export default class Header extends PIXI.Container {
             }
         }
         this.jetpackSegmentPool.length = 0;
+        const attachedIcons = new Set(this.livesContainer ? this.livesContainer.children : []);
+        for (let i = 0; i < this.livesIconPool.length; i++) {
+            const icon = this.livesIconPool[i];
+            if (!attachedIcons.has(icon) && typeof icon.destroy === 'function') {
+                icon.destroy();
+            }
+        }
+        this.livesIconPool.length = 0;
+        this.livesFallbackText = null;
         super.destroy(options);
     }
 }
