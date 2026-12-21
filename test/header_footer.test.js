@@ -241,7 +241,7 @@ assert.strictEqual(header.trophyPrompt.children[1].y, 18);
 // Verify top divider at y=12 and worldMask revealing y=14..15 above row 0 so Dave legs show at y=0
 const topDivider = header.topBar.children.find(c => c && c.texture === tex320x2);
 assert(topDivider, 'Top header divider sprite should exist');
-assert.strictEqual(topDivider.y, 12, 'Top header divider should sit at y=12 matching Davboy.EXE');
+assert.strictEqual(topDivider.y, 12, 'Top header divider should sit at y=12');
 assert(level.worldMask && level.worldMask.rects.length > 0);
 assert.deepStrictEqual(level.worldMask.rects[0], { x: 0, y: 14, w: 320, h: 152 });
 assert.deepStrictEqual(

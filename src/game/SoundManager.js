@@ -5,7 +5,7 @@ const FLYING_COOLDOWN_SEC = 0.055;
 const HIT_WALL_COOLDOWN_SEC = 0.12;
 
 /**
- * Web Audio PC-speaker synthesizer reproducing Davboy.EXE SPK effects with priority preemption.
+ * Web Audio PC-speaker synthesizer reproducing classic PC speaker effects with priority preemption.
  */
 export default class SoundManager {
     constructor(model, options = {}) {
@@ -229,7 +229,7 @@ export default class SoundManager {
     }
 
     /**
-     * Original Davboy.EXE plays no PC-speaker effect when firing the gun; retained for API compatibility.
+     * play no PC-speaker effect when firing the gun.
      */
     playShoot() {
         return false;

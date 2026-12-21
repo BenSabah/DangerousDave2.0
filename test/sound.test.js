@@ -89,7 +89,7 @@ const { SOUND_IDS, SOUND_BANK } = loadEsModule(path.join(repoRoot, 'src/game/aud
 const SoundManager = loadEsModule(path.join(repoRoot, 'src/game/SoundManager.js')).default;
 const MyModel = loadEsModule(path.join(repoRoot, 'src/game/myModel.js')).default;
 
-assert.strictEqual(Object.keys(SOUND_BANK).length, 12, 'Sound bank should contain all 12 Davboy sounds');
+assert.strictEqual(Object.keys(SOUND_BANK).length, 12, 'Sound bank should contain all 12 game sounds');
 
 const model = new MyModel();
 const sound = new SoundManager(model);

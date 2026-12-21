@@ -1,6 +1,4 @@
 /**
- * Original Davboy.EXE SPK PC-speaker sound bank.
- *
  * Frequencies are converted directly from 16-bit PIT Timer 2 divisors (1193182 / divisor Hz),
  * with 0 representing muted ticks and tickSec computed from the PIT Timer 0 divider (65536 / (hzMult * 1193182)).
  */

@@ -158,7 +158,7 @@ const mockResources = {
 
 const idle = () => ({ left: false, right: false, up: false, down: false, jumpPressed: false });
 
-// 1. Verify Level 2 "BEN" uses GRABBERS & floor pit uses WATER
+// 1. Verify Level 2 "BEN" uses WEIRDWEEDS & floor pit uses WATER
 {
     const lvl2Map = Level2.prototype.getLevelMap();
     const benCells = [];
@@ -166,10 +166,10 @@ const idle = () => ({ left: false, right: false, up: false, down: false, jumpPre
         for (let c = 38; c <= 49; c++) {
             const tile = lvl2Map[r][c];
             assert.notStrictEqual(tile.id, BLOCKS.WATER.id, `L2 BEN (${r},${c}) must not be WATER`);
-            if (tile.id === BLOCKS.GRABBERS.id) benCells.push([r, c]);
+            if (tile.id === BLOCKS.WEIRDWEEDS.id) benCells.push([r, c]);
         }
     }
-    assert.strictEqual(benCells.length, 33, 'L2 BEN must have 33 GRABBERS blocks');
+    assert.strictEqual(benCells.length, 33, 'L2 BEN must have 33 WEIRDWEEDS blocks');
     assert.strictEqual(lvl2Map[9][15].id, BLOCKS.WATER.id, 'L2 row 9 pit must be WATER');
 }
 
@@ -460,7 +460,7 @@ const idle = () => ({ left: false, right: false, up: false, down: false, jumpPre
     assert.strictEqual(fallSoundPlayed, 1, 'Mid-air spawn should trigger ToFalling sound when released');
 }
 
-// 10. Verify Jetpack flight collects items matching Davboy.EXE 2x2 grid pickup behavior (0x3e05..0x3e6a)
+// 10. Verify Jetpack flight collects items 2x2 grid pickup behavior
 {
     const model = new MyModel();
     const lvl5 = new Level5(mockResources, model);
@@ -474,7 +474,7 @@ const idle = () => ({ left: false, right: false, up: false, down: false, jumpPre
     const target = lvl5.getCollectableBlocks().find(b => b.blockName === 'diamond_blue');
     assert(target, 'Level 5 should have a diamond_blue collectable');
     const scoreBefore = model.getScore();
-    dave.x = target.x - 16; // adjacent left cell (floor(x/16) -> 2x2 cell covers col and col+1, matching Davboy.EXE)
+    dave.x = target.x - 16; // adjacent left cell (floor(x/16) -> 2x2 cell covers col and col+1)
     dave.y = target.y;
     dave.update(1, { ...idle(), right: true }, lvl5);
     assert.strictEqual(
@@ -484,4 +484,4 @@ const idle = () => ({ left: false, right: false, up: false, down: false, jumpPre
     );
 }
 
-console.log('ALL DAVBOY PHYSICS & CLIMBING VERIFICATION CHECKS PASSED!');
+console.log('ALL DAVE PHYSICS & CLIMBING VERIFICATION CHECKS PASSED!');

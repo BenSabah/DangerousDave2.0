@@ -11,7 +11,7 @@ import { DIALOG_CELL_SIZE, renderPromptDialog } from './ui/dialogBox';
 const GAME_OVER_BANNER_FRAMES = 90;
 
 /**
- * Original Davboy.EXE post-game sequence: Game Over banner -> chasing-trophy High Scores -> Restart Game? (Y or N):.
+ * Game Over banner -> chasing-trophy High Scores -> Restart Game? (Y or N):.
  */
 export default class GameOverScreen extends PIXI.Container {
     constructor(resources, model, options = {}, onRestart = null, onReturnToTitle = null) {
