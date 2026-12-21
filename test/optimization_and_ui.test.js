@@ -278,13 +278,18 @@ const resources = {
     dispatchKey('Space');
     assert.strictEqual(fk.activeModal, null, 'Third page Space closes help');
 
+    model.setLevel(4);
+    model.setScore(1200);
+    model.persist();
+    model.addScore(500); // unsaved mid-level points
     dispatchKey('F3');
     dispatchKey('KeyN');
     assert.strictEqual(fk.activeModal, null);
     assert.strictEqual(restartedTo, null);
     dispatchKey('F3');
     dispatchKey('KeyY');
-    assert.strictEqual(restartedTo, 1);
+    assert.strictEqual(restartedTo, 4, 'F3 restart should reload the saved level from cookie like a page refresh');
+    assert.strictEqual(model.getScore(), 1200, 'F3 restart should restore saved cookie score without wiping settings/history');
 
     dispatchKey('F10');
     dispatchKey('KeyN');

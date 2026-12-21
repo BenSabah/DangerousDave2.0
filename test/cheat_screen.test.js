@@ -144,6 +144,7 @@ async function run() {
     model.setColorSchemeTarget(appContainer);
 
     let loadCalls = 0;
+    let mainScreenCalls = 0;
     let loaded = null;
     let debugSynced = null;
     model.setCurrentLevel({
@@ -154,6 +155,9 @@ async function run() {
     const fakeLevelManager = {
         getInitialLevelId: () => 1,
         getAvailableLevels: () => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        showMainScreen() {
+            mainScreenCalls += 1;
+        },
         async loadLevel(lvl) {
             loadCalls += 1;
             loaded = lvl;
@@ -229,10 +233,13 @@ async function run() {
     assert.strictEqual(panel.isOpen(), false);
     assert.strictEqual(model.getColorScheme(), 'high-contrast', 'ESC must revert Control Panel color scheme');
 
-    // 2b. DATA row: RESET GAME (resets progress, preserves high scores) & CLEAR DATA (clears all data + high scores)
+    // 2b. DATA row: RESET GAME and CLEAR DATA both wipe cheats, Control Panel settings, and history back to Title Screen
     model.setScore(9999);
     model.setLevel(4);
     model.setHasGun(true);
+    model.setInvincible(true);
+    model.setCheated(true);
+    model.persist();
     GameStorage.recordHighScore(15000, 5, 'ABCD', false);
     dispatch('F2');
     panel.handleOpenKey('ArrowDown'); // DATA row (1,0 = RESET GAME)
@@ -242,12 +249,22 @@ async function run() {
     panel.handleOpenKey('Space');     // SAVE
     await new Promise(r => setTimeout(r, 0));
     assert.strictEqual(model.getScore(), 0, 'RESET GAME must reset score');
+    assert.strictEqual(model.getLevel(), 1, 'RESET GAME must reset level to 1');
     assert.strictEqual(model.getSavedLevel(), 1, 'RESET GAME must reset saved level to 1');
     assert.strictEqual(model.getHasGun(), false, 'RESET GAME must clear powerups');
-    assert.strictEqual(GameStorage.loadHighScores()[0].name, 'ABCD', 'RESET GAME must preserve high scores');
+    assert.strictEqual(model.isInvincible(), false, 'RESET GAME must clear cheats');
+    assert.strictEqual(model.hasCheated(), false, 'RESET GAME must clear cheated flag');
+    assert.strictEqual(model.getColorScheme(), 'regular', 'RESET GAME must reset Control Panel color scheme');
+    assert.strictEqual(model.isSoundEnabled(), true, 'RESET GAME must reset Control Panel sound setting');
+    assert.strictEqual(isDebugMode(), false, 'RESET GAME must disable debug mode');
+    assert.strictEqual(GameStorage.loadHighScores()[0].name, 'BEN', 'RESET GAME must clear high score history back to defaults');
+    assert.strictEqual(mainScreenCalls, 1, 'RESET GAME should return to MainScreen like first launch');
 
     model.setScore(7777);
     model.setLevel(3);
+    model.setColorScheme('grey-scale');
+    model.setSoundEnabled(false);
+    GameStorage.recordHighScore(16000, 3, 'EFGH', false);
     dispatch('F2');
     panel.handleOpenKey('ArrowDown');  // DATA row (1,0)
     panel.handleOpenKey('ArrowRight'); // DATA row (1,1 = CLEAR DATA)
@@ -261,7 +278,7 @@ async function run() {
     assert.strictEqual(model.getColorScheme(), 'regular', 'CLEAR DATA must reset color scheme');
     assert.strictEqual(model.isSoundEnabled(), true, 'CLEAR DATA must reset sound setting');
     assert.strictEqual(GameStorage.loadHighScores()[0].name, 'BEN', 'CLEAR DATA must clear high score history back to defaults');
-    assert.strictEqual(loadCalls, 2, 'RESET GAME and CLEAR DATA should each reload level 1');
+    assert.strictEqual(mainScreenCalls, 2, 'RESET GAME and CLEAR DATA should return to Title Screen');
     loadCalls = 0;
 
     // 3. F4 & Konami sequence open CheatScreen (3 rows: POWER UPS, SET LEVEL, OK/CANCEL)
