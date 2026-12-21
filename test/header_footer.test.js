@@ -82,6 +82,13 @@ const pixiMock = {
     AnimatedSprite: FakeAnimatedSprite,
     Graphics: FakeGraphics,
     Text: FakeText,
+    filters: {
+        ColorMatrixFilter: class {
+            negative(multiply) {
+                this.inverted = multiply === false;
+            }
+        },
+    },
 };
 
 const origLoad = Module._load;
@@ -233,5 +240,19 @@ assert.deepStrictEqual(
     header.livesContainer.children.map(c => c.y),
     [-2, -2]
 );
+
+// God mode grants 3 Dave lives and inverts the colors of the lives icons
+model.setLives(1);
+assert.strictEqual(header.livesContainer.children.length, 1);
+assert.strictEqual(header.livesContainer.filters, null);
+model.setInvincible(true);
+assert.strictEqual(model.getLives(), 3, 'Activating god mode must refill lives to 3');
+assert.strictEqual(header.livesContainer.children.length, 3, 'God mode header must display 3 Dave lives');
+assert(
+    Array.isArray(header.livesContainer.filters) && header.livesContainer.filters[0].inverted === true,
+    'God mode must apply color-inversion filter to lives icons'
+);
+model.setInvincible(false);
+assert.strictEqual(header.livesContainer.filters, null, 'Disabling god mode must clear color-inversion filter');
 
 console.log('ALL HEADER & FOOTER CHECKS PASSED');

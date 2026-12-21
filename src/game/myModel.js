@@ -37,6 +37,7 @@ export default class MyModel {
         this.jetpackListeners = [];
         this.soundListeners = [];
         this.extraLifeListeners = [];
+        this.invincibleListeners = [];
         this.nextExtraLifeScore = Math.floor(this.score / 20000 + 1) * 20000;
     }
 
@@ -160,6 +161,7 @@ export default class MyModel {
         this.setJetpackFuel(data.jetpackFuel);
         this.setScore(data.score);
         this.setLives(data.lives);
+        this.invincibleListeners.forEach(listener => listener(this.invincible));
     }
 
     /**
@@ -229,7 +231,12 @@ export default class MyModel {
     }
 
     setInvincible(invincible) {
-        this.invincible = Boolean(invincible);
+        const next = Boolean(invincible);
+        this.invincible = next;
+        if (next && this.lives < 3) {
+            this.setLives(3);
+        }
+        this.invincibleListeners.forEach(listener => listener(this.invincible));
     }
 
     setDebugMode(enabled) {
@@ -406,6 +413,14 @@ export default class MyModel {
         return () => {
             const index = this.extraLifeListeners.indexOf(listener);
             if (index !== -1) this.extraLifeListeners.splice(index, 1);
+        };
+    }
+
+    onInvincibleChange(listener) {
+        this.invincibleListeners.push(listener);
+        return () => {
+            const index = this.invincibleListeners.indexOf(listener);
+            if (index !== -1) this.invincibleListeners.splice(index, 1);
         };
     }
 }

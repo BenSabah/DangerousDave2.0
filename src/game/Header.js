@@ -52,7 +52,6 @@ export default class Header extends PIXI.Container {
             this.livesContainer
         );
         this.drawDividerLine(this.topBar, this.headerWidth, 12);
-        this.updateLives(model.lives);
 
         this.footer = null;
         this.trophyPrompt = null;
@@ -62,14 +61,19 @@ export default class Header extends PIXI.Container {
         this.lastJetpackSegments = -1;
         this.gunIndicator = null;
         this.footerWidth = 0;
+        this.invertedLivesFilter = null;
         if (bottomDimensions && bottomDimensions.width > 0 && bottomDimensions.height > 0) {
             this.createFooter(bottomDimensions);
         }
 
-        this.unsubscribeScore = this.model.onScoreChange(score => this.updateScore(score));
-        this.unsubscribeLives = this.model.onLivesChange(lives => this.updateLives(lives));
-        this.unsubscribeGun = this.model.onGunChange(() => this.updateEquipmentUI());
-        this.unsubscribeJetpack = this.model.onJetpackChange(() => this.updateEquipmentUI());
+        this.unsubscribers = [
+            this.model.onScoreChange(score => this.updateScore(score)),
+            this.model.onLivesChange(lives => this.updateLives(lives)),
+            this.model.onGunChange(() => this.updateEquipmentUI()),
+            this.model.onJetpackChange(() => this.updateEquipmentUI()),
+            this.model.onInvincibleChange(() => this.updateLives(this.model.getLives())),
+        ];
+        this.updateLives(model.lives);
         this.updateEquipmentUI();
     }
 
@@ -302,10 +306,29 @@ export default class Header extends PIXI.Container {
         this.scoreText.setText(this.formatScore(score));
     }
 
+    getInvertedLivesFilter() {
+        if (
+            !this.invertedLivesFilter &&
+            typeof PIXI !== 'undefined' &&
+            PIXI.filters &&
+            typeof PIXI.filters.ColorMatrixFilter === 'function'
+        ) {
+            const filter = new PIXI.filters.ColorMatrixFilter();
+            if (typeof filter.negative === 'function') {
+                filter.negative(false);
+            }
+            this.invertedLivesFilter = filter;
+        }
+        return this.invertedLivesFilter;
+    }
+
     updateLives(lives) {
         Utils.clearContainer(this.livesContainer);
 
-        const count = Math.max(0, Math.floor(lives));
+        const isGodMode = Boolean(this.model && this.model.isInvincible());
+        const count = isGodMode ? LIVES_SLOTS : Math.max(0, Math.floor(lives));
+        const invertFilter = isGodMode ? this.getInvertedLivesFilter() : null;
+        this.livesContainer.filters = invertFilter ? [invertFilter] : null;
         if (count === 0) return;
 
         const images = this.resources && this.resources.images ? this.resources.images : null;
@@ -331,21 +354,9 @@ export default class Header extends PIXI.Container {
     }
 
     destroy(options) {
-        if (this.unsubscribeScore) {
-            this.unsubscribeScore();
-            this.unsubscribeScore = null;
-        }
-        if (this.unsubscribeLives) {
-            this.unsubscribeLives();
-            this.unsubscribeLives = null;
-        }
-        if (this.unsubscribeGun) {
-            this.unsubscribeGun();
-            this.unsubscribeGun = null;
-        }
-        if (this.unsubscribeJetpack) {
-            this.unsubscribeJetpack();
-            this.unsubscribeJetpack = null;
+        while (this.unsubscribers && this.unsubscribers.length) {
+            const unsub = this.unsubscribers.pop();
+            if (typeof unsub === 'function') unsub();
         }
         for (let i = 0; i < this.jetpackSegmentPool.length; i++) {
             const seg = this.jetpackSegmentPool[i];
