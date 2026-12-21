@@ -1,4 +1,4 @@
-import { Renderer, BatchRenderer } from '@pixi/core';
+import { BatchRenderer, Renderer } from '@pixi/core';
 import { InteractionManager } from '@pixi/interaction';
 import { Loader } from '@pixi/loaders';
 import { SpritesheetLoader } from '@pixi/spritesheet';

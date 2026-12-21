@@ -1,6 +1,6 @@
 import * as PIXI from 'pixi.js';
 import Utils from '../../Utils';
-import { DIALOG_CELL_SIZE, renderDialogBox, renderBitmapLines, renderPromptDialog } from './dialogBox';
+import { DIALOG_CELL_SIZE, renderBitmapLines, renderDialogBox, renderPromptDialog } from './dialogBox';
 
 const HELP_PAGES = [
     {

@@ -1,5 +1,5 @@
 import * as PIXI from 'pixi.js';
-import { images, Resources, expandAtlasResources } from '../config/resources';
+import { expandAtlasResources, images, Resources } from '../config/resources';
 
 export default class AssetsLoader {
     load() {

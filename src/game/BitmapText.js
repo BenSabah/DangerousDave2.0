@@ -1,6 +1,6 @@
 import * as PIXI from 'pixi.js';
 import Utils from '../Utils';
-import { GREEN_FONT_GLYPHS, WHITE_FONT_GLYPHS, BLACK_FONT_GLYPHS } from '../config/resources';
+import { BLACK_FONT_GLYPHS, GREEN_FONT_GLYPHS, WHITE_FONT_GLYPHS } from '../config/resources';
 
 export const BITMAP_GLYPH_WIDTH = 9;
 const BITMAP_GLYPH_HEIGHT = 16;

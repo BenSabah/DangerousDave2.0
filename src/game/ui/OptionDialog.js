@@ -1,7 +1,7 @@
 import * as PIXI from 'pixi.js';
 import Utils from '../../Utils';
 import BitmapText from '../BitmapText';
-import { renderDialogBox, DIALOG_CELL_SIZE } from './dialogBox';
+import { DIALOG_CELL_SIZE, renderDialogBox } from './dialogBox';
 
 /**
  * Shared retro Pixi dialog base class for interactive option grids (Control Panel & Cheats Screen).
