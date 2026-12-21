@@ -267,16 +267,32 @@ async function runTests() {
         );
     }
 
-    // 3. Test scrolling camera on level 1
+    // 3. Test smooth multi-frame scrolling camera on level 1
     const lvl1 = await levelManager.loadLevel(1);
     const dave = model.getDave();
+    dave.waitingToStart = false;
     assert.strictEqual(lvl1.scrollCol, 0);
     dave.x = 290;
     lvl1.updateCamera(dave);
-    assert.strictEqual(lvl1.scrollCol, 15, 'camera should scroll +15 cols past screenX=280');
+    assert.strictEqual(lvl1.isCameraPanning(), true, 'camera should start panning past screenX=280');
+    assert.strictEqual(lvl1.scrollCol, 0, 'scrollCol should pan smoothly rather than snap immediately');
+    for (let f = 0; f < 4; f++) {
+        lvl1.update(1, { left: false, right: true, up: false, down: false, jumpPressed: false }, null);
+    }
+    assert.strictEqual(lvl1.scrollCol, 2, 'scrollCol should step 1 col every 2 frames');
+    assert.strictEqual(dave.x, 290, 'Dave movement should pause while camera pans');
+    for (let f = 0; f < 30; f++) {
+        lvl1.update(1, { left: false, right: false, up: false, down: false, jumpPressed: false }, null);
+    }
+    assert.strictEqual(lvl1.scrollCol, 15, 'camera should finish +15 cols pan past screenX=280');
+    assert.strictEqual(lvl1.isCameraPanning(), false);
     dave.x = lvl1.scrollCol * 16 + 10;
     lvl1.updateCamera(dave);
-    assert.strictEqual(lvl1.scrollCol, 0, 'camera should scroll back -15 cols below screenX=32');
+    assert.strictEqual(lvl1.isCameraPanning(), true, 'camera should start reverse pan below screenX=32');
+    for (let f = 0; f < 30; f++) {
+        lvl1.update(1, { left: false, right: false, up: false, down: false, jumpPressed: false }, null);
+    }
+    assert.strictEqual(lvl1.scrollCol, 0, 'camera should finish reverse pan back to col 0');
 
     // 4. Test climbing & jetpack on level 5
     model.resetProgress();
@@ -401,9 +417,10 @@ async function runTests() {
     const lastScreen = await levelManager.loadLevel(LEVELS.LAST_SCREEN);
     assert.strictEqual(lastScreen.name, 'last_screen');
     lastScreen.handleContinue();
-    assert.strictEqual(levelManager.mainScreen.name, 'main_screen', 'LastScreen continue should show MainScreen');
-    assert.strictEqual(levelManager.mainScreen.options.completed, true);
-    assert.strictEqual(levelManager.mainScreen.enteringHighScore, true, 'High score should enter name entry mode');
+    assert.strictEqual(levelManager.gameOverScreen.name, 'game_over_screen', 'LastScreen continue should show GameOverScreen');
+    assert.strictEqual(levelManager.gameOverScreen.phase, 'high_scores');
+    assert.strictEqual(levelManager.gameOverScreen.options.completed, true);
+    assert.strictEqual(levelManager.gameOverScreen.enteringHighScore, true, 'High score should enter name entry mode');
     const dispatchMain = (code, key = '') => {
         const evt = {
             type: 'keydown',
@@ -428,12 +445,15 @@ async function runTests() {
     dispatchMain('KeyA', 'a');
     dispatchMain('KeyH', 'h');
     dispatchMain('KeyZ', 'z'); // 9th char ignored at max length 8
-    assert.strictEqual(levelManager.mainScreen.enteredName, 'BENSABAH');
-    assert.strictEqual(levelManager.mainScreen.started, false, 'Typing must not start game prematurely');
+    assert.strictEqual(levelManager.gameOverScreen.enteredName, 'BENSABAH');
+    assert.strictEqual(levelManager.gameOverScreen.started, false, 'Typing must not start game prematurely');
     dispatchMain('Enter', 'Enter');
-    assert.strictEqual(levelManager.mainScreen.enteringHighScore, false);
-    assert.strictEqual(levelManager.mainScreen.started, false, 'Confirming name should not immediately start game');
+    assert.strictEqual(levelManager.gameOverScreen.enteringHighScore, false);
+    assert.strictEqual(levelManager.gameOverScreen.started, false, 'Confirming name should open Restart prompt, not immediately restart');
+    assert.strictEqual(levelManager.gameOverScreen.restartPromptContainer.visible, true, 'RESTART GAME? (Y OR N): dialog should show after high score entry');
     assert(GameStorage.loadHighScores().some(s => s.score === 12345 && s.name === 'BENSABAH'), 'High score should save up to 8-letter player name');
+    dispatchMain('KeyN', 'n');
+    assert.strictEqual(levelManager.mainScreen.name, 'main_screen', 'Pressing N on Restart prompt should return to Title Screen');
     assert.notStrictEqual(levelManager.mainScreen.interactive, true, 'MainScreen should not be mouse-clickable');
     assert.strictEqual(
         (levelManager.mainScreen._events && levelManager.mainScreen._events.pointertap && levelManager.mainScreen._events.pointertap.length) || 0,
@@ -513,7 +533,7 @@ async function runTests() {
     model.setScore(55555);
     levelManager.showLastScreen();
     levelManager.lastScreen.handleContinue();
-    assert.strictEqual(levelManager.mainScreen.enteringHighScore, true);
+    assert.strictEqual(levelManager.gameOverScreen.enteringHighScore, true);
     dispatch('KeyA', 'a');
     dispatch('Enter', 'Enter');
     const hsList = GameStorage.loadHighScores();
@@ -522,10 +542,10 @@ async function runTests() {
     assert(jonIdx !== -1 && aIdx !== -1, 'Clean and cheated entries must both be saved without -CHEATED suffix');
     assert(jonIdx < aIdx, `Cheater (${aIdx}) must be placed below actual player (${jonIdx}) on equal score`);
     assert(
-        levelManager.mainScreen.statusContainer.children.some(c => c && c.currentText === 'SCORE   NAME       LEVEL   CHEATED'),
+        levelManager.gameOverScreen.statusContainer.children.some(c => c && c.currentText === 'SCORE   NAME       LEVEL   CHEATED'),
         'High Scores table must include CHEATED column header'
     );
-    const cheatedRowNode = levelManager.mainScreen.statusContainer.children.find(
+    const cheatedRowNode = levelManager.gameOverScreen.statusContainer.children.find(
         c => c && c.currentText && c.currentText.includes('   A   ') && c.currentText.trimEnd().endsWith('X')
     );
     assert(cheatedRowNode, 'Cheated high score row must mark X under CHEATED column without suffix');
@@ -556,6 +576,11 @@ async function runTests() {
     assert.strictEqual(fk.activeModal, 'quit');
     dispatch('KeyY');
     assert.strictEqual(fk.activeModal, null);
+    assert.strictEqual(levelManager.gameOverScreen.name, 'game_over_screen');
+    assert.strictEqual(levelManager.gameOverScreen.phase, 'game_over');
+    dispatch('Space');
+    assert.strictEqual(levelManager.gameOverScreen.phase, 'high_scores');
+    dispatch('KeyN');
     assert.strictEqual(levelManager.mainScreen.name, 'main_screen');
 
     cheatScreen.destroy();

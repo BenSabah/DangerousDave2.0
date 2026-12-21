@@ -160,7 +160,7 @@ function loadEsModule(absPath) {
 const Utils = loadEsModule(path.join(repoRoot, 'src/Utils.js')).default;
 const BitmapText = loadEsModule(path.join(repoRoot, 'src/game/BitmapText.js')).default;
 const Header = loadEsModule(path.join(repoRoot, 'src/game/Header.js')).default;
-const MainScreen = loadEsModule(path.join(repoRoot, 'src/game/MainScreen.js')).default;
+const GameOverScreen = loadEsModule(path.join(repoRoot, 'src/game/GameOverScreen.js')).default;
 const LastScreen = loadEsModule(path.join(repoRoot, 'src/game/LastScreen.js')).default;
 const MyModel = loadEsModule(path.join(repoRoot, 'src/game/myModel.js')).default;
 const Bullet = loadEsModule(path.join(repoRoot, 'src/game/entities/Bullet.js')).default;
@@ -225,16 +225,17 @@ const resources = {
     assert.strictEqual(seg0.destroyed, false, 'Pooled segments must be reused rather than destroyed');
 }
 
-// 4. MainScreen cursor blink updates active row node in place without clearing statusContainer
+// 4. GameOverScreen cursor blink updates active row node in place without clearing statusContainer
 {
     const model = new MyModel();
-    const ms = new MainScreen(resources, model, () => {}, { gameOver: true, score: 50000, level: 5 });
-    const initialChildren = ms.statusContainer.children.slice();
-    const initialRowRef = ms.highScoreCursorText;
-    ms.update(18);
-    assert.strictEqual(ms.statusContainer.children[0], initialChildren[0], 'statusContainer headings should not be rebuilt on cursor blink');
-    assert.strictEqual(ms.highScoreCursorText, initialRowRef);
-    ms.destroy();
+    const go = new GameOverScreen(resources, model, { completed: true, score: 50000, level: 5 });
+    const initialChildren = go.statusContainer.children.slice();
+    const initialRowRef = go.highScoreCursorText;
+    go.update(18);
+    assert.strictEqual(go.statusContainer.children[0], initialChildren[0], 'statusContainer headings should not be rebuilt on cursor blink');
+    assert.strictEqual(go.highScoreCursorText, initialRowRef);
+    assert.strictEqual(go.chaseIndex > 0, true, 'GameOverScreen high-score chasing border should animate');
+    go.destroy();
 }
 
 // 5. Bullet O(1) tileGrid lookup stops cleanly on collidable grid tile
@@ -260,10 +261,10 @@ const resources = {
     const model = new MyModel();
     const appContainer = new FakeContainer();
     let restartedTo = null;
-    let quitToMain = false;
+    let quitToGameOver = false;
     const fakeLM = {
         loadLevel: id => { restartedTo = id; return Promise.resolve(); },
-        showMainScreen: () => { quitToMain = true; },
+        showGameOverScreen: () => { quitToGameOver = true; },
     };
     model.setCurrentLevel({ name: 'level_1' });
     const fk = new FunctionKeyController(appContainer, resources, model, fakeLM);
@@ -287,10 +288,10 @@ const resources = {
 
     dispatchKey('F10');
     dispatchKey('KeyN');
-    assert.strictEqual(quitToMain, false);
+    assert.strictEqual(quitToGameOver, false);
     dispatchKey('F10');
     dispatchKey('KeyY');
-    assert.strictEqual(quitToMain, true);
+    assert.strictEqual(quitToGameOver, true);
     fk.destroy();
 
     const last = new LastScreen(resources, model, () => {});

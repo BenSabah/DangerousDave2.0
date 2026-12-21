@@ -121,7 +121,7 @@ const BaseLevel = require(path.join(repoRoot, 'src/game/levels/BaseLevel.js')).d
 const LevelManager = require(path.join(repoRoot, 'src/game/levels/LevelManager.js')).default;
 const MyModel = require(path.join(repoRoot, 'src/game/myModel.js')).default;
 const GameStorage = require(path.join(repoRoot, 'src/game/GameStorage.js')).default;
-const MainScreen = require(path.join(repoRoot, 'src/game/MainScreen.js')).default;
+const GameOverScreen = require(path.join(repoRoot, 'src/game/GameOverScreen.js')).default;
 const { BLOCKS } = require(path.join(repoRoot, 'src/game/Constants.js'));
 
 const tex = { width: 16, height: 16 };
@@ -245,7 +245,7 @@ async function runTests() {
     assert.strictEqual(GameStorage.loadGameData().lives, 1, 'Cookie lives updated to 1');
     assert.strictEqual(model.getCurrentLevel().getDaveInitPosition().x, 0, 'Respawned fresh level');
 
-    // Now die with 1 life remaining -> reduced to 0 -> goes to MainScreen!
+    // Now die with 1 life remaining -> reduced to 0 -> goes to GameOverScreen!
     const respawnedDave = model.getDave();
     respawnedDave.waitingToStart = false;
     respawnedDave.x = 8 * 16; // touch grabbers
@@ -258,17 +258,20 @@ async function runTests() {
     }
     await new Promise(r => setTimeout(r, 10));
 
-    assert.ok(lm.mainScreen instanceof MainScreen, 'Should display MainScreen when lives reach 0');
-    assert.strictEqual(model.getCurrentLevel(), null, 'Current level cleared on MainScreen');
-    assert.strictEqual(model.getDave(), null, 'Dave cleared on MainScreen');
+    assert.ok(lm.gameOverScreen instanceof GameOverScreen, 'Should display GameOverScreen when lives reach 0');
+    assert.strictEqual(lm.gameOverScreen.phase, 'game_over', 'GameOverScreen should start in game_over banner phase');
+    assert.strictEqual(model.getCurrentLevel(), null, 'Current level cleared on GameOverScreen');
+    assert.strictEqual(model.getDave(), null, 'Dave cleared on GameOverScreen');
     assert.strictEqual(model.getLives(), 3, 'Model progress reset for new game');
     assert.strictEqual(model.getScore(), 0, 'Model score reset for new game');
 
-    // Clicking/pressing Enter on MainScreen starts level 1
-    lm.mainScreen.onKeyDown({ code: 'Enter' });
+    // Space advances Game Over banner -> High Scores + Restart prompt, then KeyY restarts level 1
+    lm.gameOverScreen.onKeyDown({ code: 'Space' });
+    assert.strictEqual(lm.gameOverScreen.phase, 'high_scores', 'Space should advance to high_scores phase');
+    lm.gameOverScreen.onKeyDown({ code: 'KeyY' });
     await new Promise(r => setTimeout(r, 10));
-    assert.strictEqual(lm.mainScreen, null, 'MainScreen cleared after starting');
-    assert.ok(model.getCurrentLevel() instanceof HazardTestLevel, 'New game level loaded from MainScreen');
+    assert.strictEqual(lm.gameOverScreen, null, 'GameOverScreen cleared after restarting');
+    assert.ok(model.getCurrentLevel() instanceof HazardTestLevel, 'New game level loaded after pressing Y');
 
     console.log('ALL HARMFUL & RESPAWN CHECKS PASSED');
 }
