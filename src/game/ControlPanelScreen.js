@@ -1,6 +1,6 @@
 import * as PIXI from 'pixi.js';
 import { isDebugMode } from './Constants';
-import GameStorage, { COLOR_SCHEMES, DEFAULT_SETTINGS } from './GameStorage';
+import GameStorage, { COLOR_SCHEMES } from './GameStorage';
 import OptionDialog from './ui/OptionDialog';
 
 const SCHEME_LABELS = {
@@ -67,8 +67,8 @@ export default class ControlPanelScreen extends OptionDialog {
             scheme === 'grey-scale'
                 ? [0x333333, 0x888888, 0xdddddd]
                 : scheme === 'high-contrast'
-                  ? [0x000000, 0xffffff, 0xff00ff]
-                  : [0xff3333, 0x33dd33, 0x3366ff];
+                ? [0x000000, 0xffffff, 0xff00ff]
+                : [0xff3333, 0x33dd33, 0x3366ff];
         icon.lineStyle(1, 0x000000);
         icon.beginFill(0x222222);
         icon.drawRect(0, 0, 16, 14);

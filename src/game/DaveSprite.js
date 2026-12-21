@@ -28,11 +28,48 @@ const DIR = {
 // Original Davboy.EXE jump vertical velocity table (DS:0x00BA), stepped every 2 Davboy ticks.
 const JUMP_CURVE = [
     -3,
-    -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2,
-    -1, -1, -1, -1, -1, -1, -1,
-    0, 0, 0, 0, 0, 0, 0,
-    1, 1, 1, 1, 1, 1, 1,
-    2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+    -2,
+    -2,
+    -2,
+    -2,
+    -2,
+    -2,
+    -2,
+    -2,
+    -2,
+    -2,
+    -2,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
     3,
 ];
 
@@ -53,18 +90,16 @@ export default class DaveSprite extends PIXI.Container {
         const standTex = frameTex('dave_stand.png', emptyTex);
         const walk1Tex = frameTex('dave_walk_1.png', standTex);
         const jetpackFrames =
-            daveSheet && daveSheet.animations && daveSheet.animations.dave_jetpack && daveSheet.animations.dave_jetpack.length
+            daveSheet &&
+            daveSheet.animations &&
+            daveSheet.animations.dave_jetpack &&
+            daveSheet.animations.dave_jetpack.length
                 ? daveSheet.animations.dave_jetpack
                 : [walk1Tex];
 
         this.textures = {
             stand: standTex,
-            walk: [
-                frameTex('dave_walk_0.png', standTex),
-                walk1Tex,
-                frameTex('dave_walk_2.png', standTex),
-                walk1Tex,
-            ],
+            walk: [frameTex('dave_walk_0.png', standTex), walk1Tex, frameTex('dave_walk_2.png', standTex), walk1Tex],
             jump: frameTex('dave_jump.png', walk1Tex),
             climb: [
                 frameTex('dave_climb_0.png', standTex),
@@ -245,8 +280,13 @@ export default class DaveSprite extends PIXI.Container {
 
         if (this.waitingToStart) {
             const hasPlayerInput = Boolean(
-                input.left || input.right || input.up || input.down ||
-                input.jumpPressed || input.shootJustPressed || input.jetpackJustPressed
+                input.left ||
+                    input.right ||
+                    input.up ||
+                    input.down ||
+                    input.jumpPressed ||
+                    input.shootJustPressed ||
+                    input.jetpackJustPressed
             );
             if (!hasPlayerInput) {
                 this.dave.visible = Math.floor(this.spawnBlinkTimer / 10) % 2 === 1;
@@ -292,22 +332,8 @@ export default class DaveSprite extends PIXI.Container {
         let ticksToRun = Math.floor(this.tickAccumulator);
         this.tickAccumulator -= ticksToRun;
 
-        const checkInteractions = () => {
-            this.collectItems(level);
-            if (level) {
-                if (level.checkHarmfulInteraction(this.getHarmfulBox())) {
-                    this.triggerHarmfulDeath(level, sound);
-                    return true;
-                }
-                if (level.checkPortalInteraction(this.getInteractionBox())) {
-                    return true;
-                }
-            }
-            return false;
-        };
-
         if (ticksToRun === 0) {
-            if (checkInteractions()) return;
+            if (this.checkInteractions(level, sound)) return;
             this.applyPose();
             return;
         }
@@ -316,13 +342,27 @@ export default class DaveSprite extends PIXI.Container {
             ticksToRun--;
             const died = this.stepDavboyTick(dir, level, allowWarpTopExit, sound);
             if (died || this.isDying) return;
-            if (checkInteractions()) return;
+            if (this.checkInteractions(level, sound)) return;
             if (level && typeof level.isCameraPanning === 'function' && level.isCameraPanning()) {
                 break;
             }
         }
 
         this.applyPose();
+    }
+
+    checkInteractions(level, sound) {
+        this.collectItems(level);
+        if (level) {
+            if (level.checkHarmfulInteraction(this.getHarmfulBox())) {
+                this.triggerHarmfulDeath(level, sound);
+                return true;
+            }
+            if (level.checkPortalInteraction(this.getInteractionBox())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     stepDavboyTick(dir, level, allowWarpTopExit, sound) {
@@ -548,8 +588,7 @@ export default class DaveSprite extends PIXI.Container {
         }
 
         const below =
-            this.probeCollision(level, 5, 17, allowWarpTopExit) |
-            this.probeCollision(level, 8, 17, allowWarpTopExit);
+            this.probeCollision(level, 5, 17, allowWarpTopExit) | this.probeCollision(level, 8, 17, allowWarpTopExit);
 
         if (below === 0) {
             this.y = (this.y + 1) & 0xff;
@@ -632,7 +671,10 @@ export default class DaveSprite extends PIXI.Container {
                 this.isJumping = false;
                 this.isFalling = true;
                 dy = 0;
-                if (this.probeCollision(level, 4, 0, allowWarpTopExit) === 0 && this.probeCollision(level, 9, 0, allowWarpTopExit) === 0) {
+                if (
+                    this.probeCollision(level, 4, 0, allowWarpTopExit) === 0 &&
+                    this.probeCollision(level, 9, 0, allowWarpTopExit) === 0
+                ) {
                     this.y = (this.y - 1) & 0xff;
                 }
                 if (sound) sound.playHitWall();

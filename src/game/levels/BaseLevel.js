@@ -45,6 +45,11 @@ export default class BaseLevel extends PIXI.Container {
         this.gridOriginY = 0;
         this.gridRows = 0;
         this.gridCols = 0;
+        this.spawnEnemyBullet = (slotId, sx, sy, dir) => {
+            const eBullet = new Bullet(this.resources, sx, sy, dir, 'enemy', slotId);
+            this.bullets.push(eBullet);
+            this.worldContainer.addChild(eBullet);
+        };
 
         this.worldContainer = new PIXI.Container();
         this.addChild(this.worldContainer);
@@ -509,6 +514,17 @@ export default class BaseLevel extends PIXI.Container {
         return true;
     }
 
+    hasActiveBullet(owner, slotId = null) {
+        for (let i = 0; i < this.bullets.length; i++) {
+            const b = this.bullets[i];
+            if (b.owner !== owner) continue;
+            if (slotId !== null ? b.slotId === slotId : b.active) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     update(delta, input, sound = null) {
         this.sound = sound;
         const dt = Math.min(Math.max(delta, 0), 2);
@@ -541,8 +557,7 @@ export default class BaseLevel extends PIXI.Container {
         const viewMaxX = viewMinX + 320;
 
         if (input.shootJustPressed && this.model.getHasGun() && !dave.isClimbing) {
-            const hasPlayerBullet = this.bullets.some(b => b.owner === 'player' && b.active);
-            if (!hasPlayerBullet) {
+            if (!this.hasActiveBullet('player')) {
                 const bx = dave.facing >= 0 ? dave.x + 16 : dave.x - 12;
                 const by = dave.y + 7;
                 const bullet = new Bullet(this.resources, bx, by, dave.facing, 'player', 'player');
@@ -559,12 +574,8 @@ export default class BaseLevel extends PIXI.Container {
         for (let i = 0; i < this.enemies.length; i++) {
             const enemy = this.enemies[i];
             if (!enemy.alive) continue;
-            const hasEnemyBullet = this.bullets.some(b => b.owner === 'enemy' && b.slotId === enemy.slotIndex);
-            enemy.update(dt, viewMinX, viewMaxX, daveCenterX, hasEnemyBullet, (slotId, sx, sy, dir) => {
-                const eBullet = new Bullet(this.resources, sx, sy, dir, 'enemy', slotId);
-                this.bullets.push(eBullet);
-                this.worldContainer.addChild(eBullet);
-            });
+            const hasEnemyBullet = this.hasActiveBullet('enemy', enemy.slotIndex);
+            enemy.update(dt, viewMinX, viewMaxX, daveCenterX, hasEnemyBullet, this.spawnEnemyBullet);
 
             if (enemy.isOnScreen(viewMinX, viewMaxX)) {
                 if (Utils.rectsOverlap(daveBox, enemy.getHitbox())) {

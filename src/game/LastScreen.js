@@ -1,7 +1,7 @@
 import * as PIXI from 'pixi.js';
 import appConfig from '../config/app.config';
 import Utils from '../Utils';
-import { BLOCKS, blockSize } from './Constants';
+import { BLOCKS } from './Constants';
 import Block from './blocks/Block';
 import BitmapText from './BitmapText';
 import Header from './Header';
@@ -43,12 +43,7 @@ export default class LastScreen extends PIXI.Container {
         bg.endFill();
         this.addChild(bg);
 
-        this.header = new Header(
-            model,
-            { x: 0, y: 0, width: 20, height: 1 },
-            resources,
-            null
-        );
+        this.header = new Header(model, { x: 0, y: 0, width: 20, height: 1 }, resources, null);
         this.addChild(this.header);
 
         // Chasing trophy ring around the playfield perimeter (rows 1..11, cols 0..19)
@@ -108,7 +103,8 @@ export default class LastScreen extends PIXI.Container {
             this.chaseTimer -= 4;
             this.chaseIndex = (this.chaseIndex + 1) % this.borderBlocks.length;
             for (let i = 0; i < this.borderBlocks.length; i++) {
-                this.borderBlocks[i].alpha = i === this.chaseIndex || (i + 28) % this.borderBlocks.length === this.chaseIndex ? 1 : 0.4;
+                this.borderBlocks[i].alpha =
+                    i === this.chaseIndex || (i + 28) % this.borderBlocks.length === this.chaseIndex ? 1 : 0.4;
             }
         }
     }
