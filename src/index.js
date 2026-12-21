@@ -149,7 +149,7 @@ function play(delta) {
     }
 
     if (overlayScreen) {
-        if (mobileInput.shootJustPressed || mobileInput.jetpackJustPressed) {
+        if (!inDialog && (mobileInput.screenTapped || mobileInput.shootJustPressed || mobileInput.jetpackJustPressed)) {
             triggerOverlayAction(overlayScreen);
         }
         overlayScreen.update(delta);

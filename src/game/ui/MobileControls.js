@@ -100,6 +100,7 @@ export default class MobileControls {
 
         this.shootPending = false;
         this.jetpackPending = false;
+        this.screenTapPending = false;
         this.shootEnabled = true;
         this.jetpackEnabled = true;
         this.shootPointerId = null;
@@ -399,12 +400,34 @@ export default class MobileControls {
         graphics.endFill();
     }
 
+    isPointInsideControls(clientX, clientY) {
+        if (typeof clientX !== 'number' || typeof clientY !== 'number') return false;
+        const canvas =
+            this.doc && typeof this.doc.querySelector === 'function' ? this.doc.querySelector('canvas') : null;
+        if (!canvas || typeof canvas.getBoundingClientRect !== 'function') return false;
+        const rect = canvas.getBoundingClientRect();
+        if (!rect || rect.width <= 0 || rect.height <= 0) return false;
+        const sx = ((clientX - rect.left) / rect.width) * this.stageWidth;
+        const sy = ((clientY - rect.top) / rect.height) * this.stageHeight;
+        const inCircle = (obj, r) => Boolean(obj && Math.hypot(sx - obj.x, sy - obj.y) <= r);
+        return (
+            inCircle(this.joystickContainer, 112) ||
+            inCircle(this.altButton, 68) ||
+            inCircle(this.ctrlButton, 68)
+        );
+    }
+
     bindStageFallbackRelease() {
         const onEnd = event => {
             const pid = this.getPointerId(event);
             if (pid === this.joystickPointerId) this.resetJoystick();
             if (pid === this.shootPointerId) this.releaseButton(this.ctrlButton, 'shootPointerId');
             if (pid === this.jetpackPointerId) this.releaseButton(this.altButton, 'jetpackPointerId');
+        };
+        const onScreenTap = event => {
+            if (!this.enabled) return;
+            if (event && this.isPointInsideControls(event.clientX, event.clientY)) return;
+            this.screenTapPending = true;
         };
         if (this.interaction && typeof this.interaction.on === 'function') {
             this.addPixiListener(this.interaction, 'pointermove', event => {
@@ -416,6 +439,7 @@ export default class MobileControls {
             this.addPixiListener(this.interaction, 'pointerup', onEnd);
             this.addPixiListener(this.interaction, 'pointercancel', onEnd);
         }
+        this.addDomListener(this.win, 'pointerdown', onScreenTap, this.layerCleanups);
         this.addDomListener(this.win, 'pointerup', onEnd, this.layerCleanups);
         this.addDomListener(this.win, 'pointercancel', onEnd, this.layerCleanups);
     }
@@ -512,6 +536,7 @@ export default class MobileControls {
         this.directionQueue.length = 0;
         this.shootPending = false;
         this.jetpackPending = false;
+        this.screenTapPending = false;
         this.releaseButton(this.ctrlButton, 'shootPointerId');
         this.releaseButton(this.altButton, 'jetpackPointerId');
     }
@@ -550,12 +575,15 @@ export default class MobileControls {
                 jumpPressed: false,
                 shootJustPressed: false,
                 jetpackJustPressed: false,
+                screenTapped: false,
             };
         }
         const shootJustPressed = this.shootPending;
         const jetpackJustPressed = this.jetpackPending;
+        const screenTapped = this.screenTapPending;
         this.shootPending = false;
         this.jetpackPending = false;
+        this.screenTapPending = false;
         return {
             left: this.joystickState.left,
             right: this.joystickState.right,
@@ -564,6 +592,7 @@ export default class MobileControls {
             jumpPressed: this.joystickState.up,
             shootJustPressed,
             jetpackJustPressed,
+            screenTapped,
         };
     }
 

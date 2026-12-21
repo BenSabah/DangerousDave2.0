@@ -179,6 +179,12 @@ const { KONAMI_SEQUENCE } = loadEsModule(path.join(repoRoot, 'src/game/CheatScre
                 const s = listeners.get(t);
                 if (s) s.delete(fn);
             },
+            emitDom(t, ev = {}) {
+                const s = listeners.get(t);
+                if (s) {
+                    for (const fn of Array.from(s)) fn(ev);
+                }
+            },
         };
         const classes = new Set();
         const body = {
@@ -188,7 +194,8 @@ const { KONAMI_SEQUENCE } = loadEsModule(path.join(repoRoot, 'src/game/CheatScre
                 contains(c) { return classes.has(c); },
             },
         };
-        const doc = { body };
+        const mockCanvas = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 800 }) };
+        const doc = { body, querySelector: sel => (sel === 'canvas' ? mockCanvas : null) };
         const nav = { userAgent: isMobile ? 'Android Mobile' : 'Windows Desktop', maxTouchPoints: isMobile ? 5 : 0 };
         const stage = new FakeDisplayObject();
         return { win, doc, nav, stage, body };
@@ -229,7 +236,15 @@ const { KONAMI_SEQUENCE } = loadEsModule(path.join(repoRoot, 'src/game/CheatScre
         jumpPressed: true,
         shootJustPressed: true,
         jetpackJustPressed: true,
+        screenTapped: false,
     });
+
+    // Tapping anywhere on the game screen outside controls triggers screenTapped
+    mobEnv.win.emitDom('pointerdown', { clientX: 640, clientY: 400 });
+    assert.strictEqual(mc.getInputState().screenTapped, true, 'Tapping outside mobile controls should trigger screenTapped');
+    // Tapping inside joystick area must not trigger screenTapped (keeps Konami flicks clean)
+    mobEnv.win.emitDom('pointerdown', { clientX: jx, clientY: jy });
+    assert.strictEqual(mc.getInputState().screenTapped, false, 'Tapping inside joystick must not trigger screenTapped');
 
     const frame2 = mc.getInputState();
     assert.strictEqual(frame2.shootJustPressed, false);
