@@ -7,12 +7,11 @@ import { DIALOG_CELL_SIZE, renderDialogBox } from './dialogBox';
  * Shared retro Pixi dialog base class for interactive option grids (Control Panel & Cheats Screen).
  */
 export default class OptionDialog {
-    constructor(model, levelManager, appContainer = null, resources = null, toggleKey = null) {
+    constructor(model, levelManager, appContainer = null, resources = null) {
         this.model = model;
         this.levelManager = levelManager;
         this.appContainer = appContainer;
         this.resources = resources;
-        this.toggleKey = toggleKey;
 
         this.visible = false;
         this.cursorRow = 0;
@@ -101,10 +100,6 @@ export default class OptionDialog {
         } else if (typeof this.appContainer.setChildIndex === 'function') {
             this.appContainer.setChildIndex(this.overlay, this.appContainer.children.length - 1);
         }
-    }
-
-    getCursor() {
-        return { row: this.cursorRow, col: this.cursorCol };
     }
 
     getTexture(spec) {

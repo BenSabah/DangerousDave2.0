@@ -96,13 +96,12 @@ const TITLE_CASTLE_MAP = [
  * Original Dangerous Dave title screen with animated fire logo and castle backdrop.
  */
 export default class MainScreen extends PIXI.Container {
-    constructor(resources, model, onStart, options = {}) {
+    constructor(resources, model, onStart) {
         super();
         this.name = 'main_screen';
         this.resources = resources;
         this.model = model;
         this.onStart = onStart;
-        this.options = options || {};
         this.started = false;
         this.logoSprite = null;
         this.startPrompt = null;

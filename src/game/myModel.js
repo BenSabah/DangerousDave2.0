@@ -266,22 +266,8 @@ export default class MyModel {
         return this.shootKey;
     }
 
-    setShootKey(code) {
-        if (typeof code === 'string' && code) {
-            this.shootKey = code;
-            this.saveSettings();
-        }
-    }
-
     getJetpackKey() {
         return this.jetpackKey;
-    }
-
-    setJetpackKey(code) {
-        if (typeof code === 'string' && code) {
-            this.jetpackKey = code;
-            this.saveSettings();
-        }
     }
 
     getColorScheme() {

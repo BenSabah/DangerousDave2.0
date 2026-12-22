@@ -30,7 +30,7 @@ function formatLevelLabel(levelId) {
  */
 export default class CheatScreen extends OptionDialog {
     constructor(model, levelManager, appContainer = null, resources = null) {
-        super(model, levelManager, appContainer, resources, 'F4');
+        super(model, levelManager, appContainer, resources);
         this.keyBuffer = [];
         this.scoreInputDigits = null;
         this.overlay.name = 'cheat_screen';

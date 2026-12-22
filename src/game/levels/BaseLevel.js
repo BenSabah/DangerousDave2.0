@@ -23,7 +23,6 @@ export default class BaseLevel extends PIXI.Container {
         this.model = model;
         this.levelManager = levelManager;
         this.options = options || {};
-        this.collidableBlocks = [];
         this.climbableBlocks = [];
         this.collectableBlocks = [];
         this.portalBlocks = [];
@@ -161,10 +160,6 @@ export default class BaseLevel extends PIXI.Container {
                     this.tileGrid[y][x] = symbol;
                 }
 
-                if (symbol.collidable) {
-                    this.collidableBlocks.push(symbol);
-                }
-
                 if (symbol.climbable) {
                     this.climbableBlocks.push(symbol);
                 }
@@ -212,14 +207,6 @@ export default class BaseLevel extends PIXI.Container {
             return new PortalBlock(this.resources, blockEntry, x, y);
         }
         return new Block(this.resources, blockEntry, x, y);
-    }
-
-    getCollidableBlocks() {
-        return this.collidableBlocks;
-    }
-
-    getClimbableBlocks() {
-        return this.climbableBlocks;
     }
 
     getTileAtWorldPos(worldX, worldY) {
@@ -419,10 +406,6 @@ export default class BaseLevel extends PIXI.Container {
                 console.error('Failed to respawn level:', err);
             });
         }
-    }
-
-    getGameBounds() {
-        return this.gameBounds;
     }
 
     createHeader() {

@@ -53,7 +53,7 @@ export default class Bullet extends PIXI.Container {
         return this._hitboxOut;
     }
 
-    update(dt, collidablesOrLevel, viewMinX, viewMaxX) {
+    update(dt, level, viewMinX, viewMaxX) {
         if (!this.active) return;
 
         this.x += this.direction * BULLET_SPEED * dt;
@@ -62,22 +62,12 @@ export default class Bullet extends PIXI.Container {
             return;
         }
 
+        if (!level || typeof level.getTilesInBox !== 'function') return;
         const box = this.getHitbox();
-        if (collidablesOrLevel && typeof collidablesOrLevel.getTilesInBox === 'function') {
-            const nearby = collidablesOrLevel.getTilesInBox(box, this._tileScratch);
-            for (let i = 0; i < nearby.length; i++) {
-                const tile = nearby[i];
-                if (tile.collidable && Utils.rectsOverlap(box, tile.getHitbox())) {
-                    this.active = false;
-                    return;
-                }
-            }
-            return;
-        }
-
-        const collidables = collidablesOrLevel || [];
-        for (let i = 0; i < collidables.length; i++) {
-            if (Utils.rectsOverlap(box, collidables[i].getHitbox())) {
+        const nearby = level.getTilesInBox(box, this._tileScratch);
+        for (let i = 0; i < nearby.length; i++) {
+            const tile = nearby[i];
+            if (tile.collidable && Utils.rectsOverlap(box, tile.getHitbox())) {
                 this.active = false;
                 return;
             }

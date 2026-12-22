@@ -189,18 +189,8 @@ export default class FunctionKeyController {
         const images = this.resources && this.resources.images ? this.resources.images : {};
         for (let i = 0; i < sprites.length; i++) {
             const spec = sprites[i];
-            let tex = null;
-            if (spec.type === 'sheet') {
-                const sheet = images[spec.key] && images[spec.key].spritesheet;
-                if (spec.frameName) {
-                    tex = sheet && sheet.textures ? sheet.textures[spec.frameName] || null : null;
-                } else {
-                    const frames = sheet && sheet.animations && sheet.animations[spec.key];
-                    if (frames && frames[spec.frame || 0]) tex = frames[spec.frame || 0];
-                }
-            } else if (images[spec.key] && images[spec.key].texture) {
-                tex = images[spec.key].texture;
-            }
+            const sheet = images[spec.key] && images[spec.key].spritesheet;
+            const tex = sheet && sheet.textures ? sheet.textures[spec.frameName] || null : null;
             if (!tex) continue;
 
             const sprite = new PIXI.Sprite(tex);
