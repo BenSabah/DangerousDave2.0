@@ -56,7 +56,7 @@ const pixiMock = {
 };
 
 const origLoad = Module._load;
-Module._load = function(request, parent, isMain) {
+Module._load = function(request) {
     if (request === 'pixi.js') return pixiMock;
     return origLoad.apply(this, arguments);
 };
@@ -100,7 +100,7 @@ const resources = {
     },
 };
 
-function makeFakeLevelManager(model) {
+function makeFakeLevelManager() {
     const calls = [];
     const manager = {
         loadLevel(dest) {
@@ -137,7 +137,7 @@ class MultiPortalLevel extends BaseLevel {
 
 // 1. Test inheritance & block creation
 const model1 = new MyModel();
-const { manager: lm1, calls: calls1 } = makeFakeLevelManager(model1);
+const { manager: lm1, calls: calls1 } = makeFakeLevelManager();
 const level1 = new MultiPortalLevel(resources, model1, lm1);
 
 assert.strictEqual(level1.portalBlocks.length, 3, 'Should detect all 3 portals');
@@ -170,7 +170,7 @@ assert.strictEqual(level1.checkPortalInteraction(blankPortalBox), false, 'Should
 
 // 3. Collect trophy -> ALL doors unlock, and route to their respective destinations
 const model2 = new MyModel();
-const { manager: lm2, calls: calls2 } = makeFakeLevelManager(model2);
+const { manager: lm2, calls: calls2 } = makeFakeLevelManager();
 const level2 = new MultiPortalLevel(resources, model2, lm2);
 const trophy = level2.getCollectableBlocks()[0];
 level2.collectBlock(trophy);
@@ -185,7 +185,7 @@ assert.strictEqual(model2.getScore(), 1000 + 2000, 'Trophy (1000) + Door (2000) 
 
 // Test Door 1 transitioning directly via its `to` target
 const model3 = new MyModel();
-const { manager: lm3, calls: calls3 } = makeFakeLevelManager(model3);
+const { manager: lm3, calls: calls3 } = makeFakeLevelManager();
 const level3 = new MultiPortalLevel(resources, model3, lm3);
 level3.collectBlock(level3.getCollectableBlocks()[0]);
 assert.strictEqual(
@@ -206,7 +206,7 @@ assert.strictEqual(realLm.normalizeLevelId('level_warp_zone'), 'warp_zone');
 
 // 5. Same DoorBlock reused in bonus/warp screen overrides return destination dynamically when warpSpawn.returnTo is set
 const modelWarp = new MyModel();
-const { manager: lmWarp, calls: callsWarp } = makeFakeLevelManager(modelWarp);
+const { manager: lmWarp, calls: callsWarp } = makeFakeLevelManager();
 const bonusLevel = new MultiPortalLevel(resources, modelWarp, lmWarp, {
     warpSpawn: { targetLevel: LEVELS.LEVEL_1, scrollCol: 0, spawnX: 32, returnTo: LEVELS.LEVEL_9 },
 });

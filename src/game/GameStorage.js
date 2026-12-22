@@ -3,7 +3,7 @@ const HIGH_SCORES_COOKIE = 'dd_high_scores';
 const SETTINGS_COOKIE = 'dd_settings';
 const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 
-export const DEFAULT_HIGH_SCORES = [
+const DEFAULT_HIGH_SCORES = [
     { name: 'BEN', score: 12000, level: 5, cheated: false },
     { name: 'WAS', score: 8500, level: 4, cheated: false },
     { name: 'HERE', score: 5000, level: 3, cheated: false },
@@ -121,7 +121,7 @@ export default class GameStorage {
             if (!entry.startsWith(prefix)) continue;
             try {
                 return JSON.parse(decodeURIComponent(entry.slice(prefix.length)));
-            } catch (err) {
+            } catch {
                 return null;
             }
         }

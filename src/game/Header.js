@@ -19,7 +19,6 @@ export default class Header extends PIXI.Container {
         this.model = model;
         this.resources = resources;
         this.headerWidth = blockSize * topBarDimensions.width;
-        this.headerHeight = blockSize * topBarDimensions.height;
 
         this.topBar = new PIXI.Container();
         this.topBar.position.set(blockSize * topBarDimensions.x, blockSize * topBarDimensions.y);
@@ -63,7 +62,6 @@ export default class Header extends PIXI.Container {
         this.jetpackSegmentPool = [];
         this.lastJetpackSegments = -1;
         this.gunIndicator = null;
-        this.footerWidth = 0;
         this.invertedLivesFilter = null;
         if (bottomDimensions && bottomDimensions.width > 0 && bottomDimensions.height > 0) {
             this.createFooter(bottomDimensions);
@@ -152,7 +150,6 @@ export default class Header extends PIXI.Container {
 
     createFooter(bottomDimensions) {
         const footerWidth = blockSize * bottomDimensions.width;
-        this.footerWidth = footerWidth;
         this.footer = new PIXI.Container();
         this.footer.position.set(blockSize * bottomDimensions.x, blockSize * bottomDimensions.y);
         this.addChild(this.footer);

@@ -35,7 +35,7 @@ export default class LevelManager {
                     return match ? this.normalizeLevelId(match[1]) : null;
                 })
                 .filter(id => id !== null && id !== undefined && id !== '');
-        } catch (err) {
+        } catch {
             levelIds = [];
         }
 
@@ -181,14 +181,14 @@ export default class LevelManager {
         return this.gameOverScreen;
     }
 
-    showMainScreen(options = {}) {
+    showMainScreen() {
         if (this.model) {
             this.model.setWarpSpawn(null);
         }
         this.clearCurrentLevel();
         this.clearScreens();
 
-        this.mainScreen = new MainScreen(this.resources, this.model, () => this.startFromMainScreen(), options);
+        this.mainScreen = new MainScreen(this.resources, this.model, () => this.startFromMainScreen());
         this.appContainer.addChild(this.mainScreen);
         if (typeof document !== 'undefined') {
             document.title = 'Dangerous Dave';

@@ -119,8 +119,6 @@ export default class DaveSprite extends PIXI.Container {
         this._harmfulBoxOut = { x: 0, y: 0, width: 9, height: SPRITE_HEIGHT - 2 };
         this._collectTileScratch = [];
 
-        this.vx = 0;
-        this.vy = 0;
         this.facing = 1;
         this.jetpackFacing = 1;
         this.onGround = false;
@@ -370,7 +368,7 @@ export default class DaveSprite extends PIXI.Container {
         this.actionTimer = 3;
 
         if (this.onGround) {
-            return this.stepGroundTick(dir, level, allowWarpTopExit, sound);
+            return this.stepGroundTick(dir, level, sound);
         }
         if (this.isFalling) {
             return this.stepFallingTick(dir, level, allowWarpTopExit, sound);
@@ -379,7 +377,7 @@ export default class DaveSprite extends PIXI.Container {
             return this.stepJumpingTick(dir, level, allowWarpTopExit, sound);
         }
         if (this.isClimbing) {
-            return this.stepClimbingTick(dir, level, allowWarpTopExit, sound);
+            return this.stepClimbingTick(dir, level, sound);
         }
         return false;
     }
@@ -432,7 +430,6 @@ export default class DaveSprite extends PIXI.Container {
 
         if (this.probeCollision(level, wallProbeX, 0) === 1) {
             this.prevInputDir = dir;
-            this.vx = 0;
             if (sound) sound.playHitWall();
             return false;
         }
@@ -444,8 +441,6 @@ export default class DaveSprite extends PIXI.Container {
             this.isFalling = true;
             this.y = (this.y + 1) & 0xff;
             this.x += sign;
-            this.vx = sign;
-            this.vy = 1;
             if (sound) sound.playFalling();
             return false;
         }
@@ -455,7 +450,6 @@ export default class DaveSprite extends PIXI.Container {
 
         this.advanceStepAnimation(4, 2);
         this.x += 2 * sign;
-        this.vx = 2 * sign;
         this.poseState = 'walk';
         this.scrollIfNeeded(level);
         if (sound) sound.playWalk();
@@ -471,10 +465,8 @@ export default class DaveSprite extends PIXI.Container {
         const blocked = this.probeCollision(level, upperX, 6) === 1 || this.probeCollision(level, lowerX, 15) === 1;
         if (blocked) {
             this.prevInputDir = DIR.NONE;
-            this.vx = 0;
         } else {
             this.x += sign;
-            this.vx = sign;
             this.animFrameIndex = 0;
             this.poseState = 'walk';
             this.prevInputDir = dir;
@@ -502,11 +494,8 @@ export default class DaveSprite extends PIXI.Container {
                 return { died: this.triggerHarmfulDeath(level, sound) };
             }
             this.x += 2 * sign;
-            this.vx = 2 * sign;
             this.poseState = 'jump';
             this.scrollIfNeeded(level);
-        } else {
-            this.vx = 0;
         }
         return { climbed: false, died: false };
     }
@@ -525,12 +514,10 @@ export default class DaveSprite extends PIXI.Container {
         return false;
     }
 
-    stepGroundTick(dir, level, allowWarpTopExit, sound) {
+    stepGroundTick(dir, level, sound) {
         if (dir === DIR.UP) {
             // check climbable tile 2px above head center
             if (this.probeClimbable(level, 6, -2)) {
-                this.vx = 0;
-                this.vy = 0;
                 return this.enterClimbingState(dir);
             }
             return this.beginJump(dir, sound);
@@ -544,8 +531,6 @@ export default class DaveSprite extends PIXI.Container {
             return this.stepSideOnGround(level, sound, dir, dir === DIR.RIGHT);
         }
 
-        this.vx = 0;
-        this.vy = 0;
         this.actionTimer = 0;
         return false;
     }
@@ -574,7 +559,6 @@ export default class DaveSprite extends PIXI.Container {
             this.stepSideFalling(level, dir, true);
         } else {
             this.prevInputDir = dir;
-            this.vx = 0;
             if (dir === DIR.UP && this.probeClimbable(level, 6, 4)) {
                 return this.enterClimbingState();
             }
@@ -585,7 +569,6 @@ export default class DaveSprite extends PIXI.Container {
 
         if (below === 0) {
             this.y = (this.y + 1) & 0xff;
-            this.vy = 1;
             if (sound && !sound.isPlaying()) {
                 sound.playFalling();
             }
@@ -600,7 +583,6 @@ export default class DaveSprite extends PIXI.Container {
         this.isFalling = false;
         this.onGround = true;
         this.y = Math.floor((this.y + 1) / blockSize) * blockSize;
-        this.vy = 0;
         if (sound) sound.stop();
         this.applyLandingPose();
         return false;
@@ -617,7 +599,6 @@ export default class DaveSprite extends PIXI.Container {
             if (side.died) return true;
         } else {
             this.prevInputDir = dir;
-            this.vx = 0;
             if (
                 dir === DIR.UP &&
                 this.jumpCurveIndex < JUMP_CURVE.length &&
@@ -631,7 +612,6 @@ export default class DaveSprite extends PIXI.Container {
         if (this.jumpCurveIndex >= JUMP_CURVE.length) {
             this.isJumping = false;
             this.isFalling = true;
-            this.vy = 0;
             return false;
         }
 
@@ -648,7 +628,6 @@ export default class DaveSprite extends PIXI.Container {
                 this.isJumping = false;
                 this.onGround = true;
                 this.y = Math.floor((this.y + dy) / blockSize) * blockSize;
-                this.vy = 0;
                 this.applyLandingPose();
                 this.jumpCurveIndex += 1;
                 return false;
@@ -675,12 +654,11 @@ export default class DaveSprite extends PIXI.Container {
         }
 
         this.y = (this.y + dy) & 0xff;
-        this.vy = dy;
         this.jumpCurveIndex += 1;
         return false;
     }
 
-    stepClimbingTick(dir, level, allowWarpTopExit, sound) {
+    stepClimbingTick(dir, level, sound) {
         if (dir === DIR.UP_RIGHT || dir === DIR.UP_LEFT) {
             const sign = dir === DIR.UP_RIGHT ? 1 : -1;
             this.isClimbing = false;
@@ -699,7 +677,6 @@ export default class DaveSprite extends PIXI.Container {
         if (dir === DIR.UP) {
             if (this.probeClimbable(level, 6, -2)) {
                 this.y -= 2;
-                this.vy = -2;
                 this.prevInputDir = dir;
                 this.advanceStepAnimation(4, 2);
                 this.poseState = 'climb';
@@ -720,7 +697,6 @@ export default class DaveSprite extends PIXI.Container {
         if (dir === DIR.DOWN) {
             if (this.probeClimbable(level, 6, 16)) {
                 this.y += 2;
-                this.vy = 2;
                 this.prevInputDir = dir;
                 this.advanceStepAnimation(4, 2);
                 this.poseState = 'climb';
@@ -738,7 +714,6 @@ export default class DaveSprite extends PIXI.Container {
             this.facing = sign;
             if (this.probeClimbable(level, isRight ? 13 : 0, 8)) {
                 this.x += 2 * sign;
-                this.vx = 2 * sign;
                 this.advanceStepAnimation(4, 2);
                 this.poseState = 'climb';
                 this.scrollIfNeeded(level);
@@ -751,8 +726,6 @@ export default class DaveSprite extends PIXI.Container {
             return false;
         }
 
-        this.vx = 0;
-        this.vy = 0;
         this.actionTimer = 0;
         return false;
     }
@@ -834,8 +807,6 @@ export default class DaveSprite extends PIXI.Container {
         this.isDying = true;
         this.deathTimer = 0;
         this.onDeathComplete = onComplete;
-        this.vx = 0;
-        this.vy = 0;
         this.isJumping = false;
         this.isFalling = false;
         this.isClimbing = false;

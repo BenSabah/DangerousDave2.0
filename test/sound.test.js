@@ -32,7 +32,7 @@ let oscDisconnected = false;
 
 global.document = { cookie: '' };
 global.window = {
-    AudioContext: class FakeAudioContext {
+    AudioContext: class {
         constructor() {
             this.state = 'running';
             this.destination = { id: 'dest' };

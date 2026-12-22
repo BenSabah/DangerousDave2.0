@@ -84,8 +84,6 @@ export function computeJoystickState(dx, dy, maxRadius = 56) {
 export default class MobileControls {
     constructor(stage, stageWidth = 1280, stageHeight = 800, options = {}) {
         this.stage = stage;
-        this.stageWidth = stageWidth;
-        this.stageHeight = stageHeight;
         this.virtualWidth = 1280;
         this.virtualHeight = 800;
         this.uiScaleX = stageWidth / this.virtualWidth;
@@ -450,7 +448,17 @@ export default class MobileControls {
             const ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
             if (ctx) {
                 try {
-                    ctx.drawImage(baseSource, frame.x, frame.y, frame.width, frame.height, 0, 0, frame.width, frame.height);
+                    ctx.drawImage(
+                        baseSource,
+                        frame.x,
+                        frame.y,
+                        frame.width,
+                        frame.height,
+                        0,
+                        0,
+                        frame.width,
+                        frame.height
+                    );
                     const img = ctx.getImageData(0, 0, frame.width, frame.height);
                     const data = img.data;
                     for (let i = 0; i < data.length; i += 4) {

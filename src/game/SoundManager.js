@@ -49,7 +49,7 @@ export default class SoundManager {
             if (!AudioCtx) return null;
             try {
                 this.ctx = new AudioCtx();
-            } catch (err) {
+            } catch {
                 this.ctx = null;
                 return null;
             }
@@ -74,7 +74,7 @@ export default class SoundManager {
 
                 this.gain = gain;
                 this.osc = osc;
-            } catch (err) {
+            } catch {
                 this.gain = null;
                 this.osc = null;
                 return null;
@@ -255,7 +255,7 @@ export default class SoundManager {
             try {
                 this.osc.stop();
                 this.osc.disconnect();
-            } catch (err) {
+            } catch {
                 // Ignore already-stopped oscillator
             }
             this.osc = null;
@@ -263,7 +263,7 @@ export default class SoundManager {
         if (this.gain) {
             try {
                 this.gain.disconnect();
-            } catch (err) {
+            } catch {
                 // Ignore disconnect failure
             }
             this.gain = null;

@@ -18,7 +18,7 @@ const ROW_Y = [44, 81, 120];
  */
 export default class ControlPanelScreen extends OptionDialog {
     constructor(model, levelManager, appContainer = null, resources = null) {
-        super(model, levelManager, appContainer, resources, 'F2');
+        super(model, levelManager, appContainer, resources);
         this.overlay.name = 'control_panel_screen';
     }
 
@@ -159,7 +159,7 @@ export default class ControlPanelScreen extends OptionDialog {
         ];
     }
 
-    renderOptionExtras(hit, row, opt, cardW) {
+    renderOptionExtras(hit, _row, opt, cardW) {
         if (opt.iconType === 'palette') {
             const palette = this.createPaletteIcon(opt.scheme);
             palette.position.set(Math.floor((cardW - 16) / 2), 3);
