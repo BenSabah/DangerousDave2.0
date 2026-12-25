@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="resources/icon.png" alt="Dangerous Dave Icon" width="128" height="128" />
+  <img src="resources/icon.png" alt="Dangerous Dave Icon" />
 </p>
 
 <h1 align="center">Dangerous Dave 2.0</h1>
