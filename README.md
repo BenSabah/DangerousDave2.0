@@ -1,6 +1,8 @@
-<p align="center">
-  <img src="resources/icon.png" alt="Dangerous Dave Icon" />
-</p>
+<div align="center">
+
+![Dangerous Dave Icon](resources/logo.png)
+
+</div>
 
 <h1 align="center">Dangerous Dave 2.0</h1>
 
